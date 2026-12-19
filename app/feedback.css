@@ -1,0 +1,14 @@
+.fbfab{position:fixed;bottom:84px;inset-inline-end:20px;z-index:25;width:46px;height:46px;border-radius:50%;background:var(--glass2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--gb);font-size:20px;display:grid;place-items:center;text-align:center;box-shadow:0 10px 30px #0003;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.fbfab:hover{transform:scale(1.1) rotate(8deg)}
+.fbcard{position:fixed;z-index:60;bottom:20px;inset-inline-end:80px;width:min(340px,calc(100vw - 24px));background:var(--glass2);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid var(--gb);border-radius:24px;padding:18px;box-shadow:0 20px 60px #0004;animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+.fbcard h3{margin:0 0 2px;font-size:17px;padding-inline-end:30px}
+.fbx{position:absolute;top:12px;inset-inline-end:12px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.08);display:grid;place-items:center;text-align:center}
+.stars{display:flex;gap:4px;margin:12px 0 2px}
+.stars button{font-size:30px;line-height:1;color:rgba(0,0,0,.2);padding:2px 4px;text-align:center;transition:transform .25s cubic-bezier(.2,.8,.2,1),color .2s}
+.stars button.on{color:#f5b301}
+.stars button:hover{transform:scale(1.2)}
+.stars button:active{transform:scale(.9)}
+.fblabel{font-size:12px;color:var(--mut);height:18px;margin-bottom:8px}
+.fbcard textarea{min-height:76px;font-size:14px}
+.fbfoot{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+@media(max-width:800px){.fbfab{bottom:calc(96px + env(safe-area-inset-bottom,0px));width:42px;height:42px}.fbcard{inset-inline:12px;width:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px))}}

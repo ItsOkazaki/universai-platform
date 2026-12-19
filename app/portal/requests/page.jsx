@@ -1,0 +1,9 @@
+'use client';
+import {useState} from 'react';
+import {supabase} from '../../../lib/supabase';import {useAsync,useToast,q,sname,fdate} from '../../../lib/core';import {useI18n} from '../../../lib/i18n';import {Loading,Empty,Head,Only} from '../../../components/ui';
+export default function Requests(){const {t,lang}=useI18n();const toast=useToast();const [tab,setTab]=useState('pending');
+const d=useAsync(()=>q(supabase.from('enrollment_requests').select('id,status,created_at,note,profiles!student_id(full_name,email),specializations(name,name_en,name_fr),academic_years(name),groups(name)').order('created_at',{ascending:false})),[]);
+const set=async(id,s)=>{try{await q(supabase.from('enrollment_requests').update({status:s}).eq('id',id));toast(t('saved_ok'));d.reload()}catch(x){toast(x.message)}};
+if(d.loading&&!d.data)return <Loading/>;if(d.error)return <Empty title={t('failed')} text={d.error.message}/>;
+const rows=d.data.filter(r=>r.status===tab);
+return <Only roles={['admin','owner']}><Head title={t('nav_requests')}/><div className='tabs'>{['pending','approved','rejected'].map(s=><button key={s} aria-pressed={tab===s} onClick={()=>setTab(s)}>{t(s)} ({d.data.filter(r=>r.status===s).length})</button>)}</div>{!rows.length?<Empty title={t('nothing')}/>:<div className='list'>{rows.map(r=><div className='item' key={r.id}><span className='ic'>✓</span><div><h3>{r.profiles?.full_name||'—'}</h3><p>{[r.profiles?.email,sname(r.specializations,lang),r.academic_years?.name,r.groups?.name,fdate(r.created_at,lang)].filter(Boolean).join(' · ')}</p>{r.note&&<p>{r.note}</p>}</div>{r.status==='pending'&&<div className='act'><button className='btn lime sm' onClick={()=>set(r.id,'approved')}>{t('approve')}</button><button className='btn red sm' onClick={()=>set(r.id,'rejected')}>{t('reject')}</button></div>}</div>)}</div>}</Only>}

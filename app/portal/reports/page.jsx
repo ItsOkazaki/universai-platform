@@ -1,0 +1,9 @@
+'use client';
+import {useState} from 'react';
+import {supabase} from '../../../lib/supabase';import {useAsync,useToast,q,fdate} from '../../../lib/core';import {useI18n} from '../../../lib/i18n';import {Loading,Empty,Head,Only} from '../../../components/ui';
+export default function Reports(){const {t,lang}=useI18n();const toast=useToast();const [tab,setTab]=useState('open');
+const d=useAsync(()=>q(supabase.from('reports').select('id,status,reason,target_type,target_id,created_at,profiles!reporter_id(full_name)').order('created_at',{ascending:false})),[]);
+const set=async(r,s,removeContent)=>{try{if(removeContent&&r.target_type==='post')await q(supabase.from('discussion_posts').delete().eq('id',r.target_id));await q(supabase.from('reports').update({status:s}).eq('id',r.id));toast(t('saved_ok'));d.reload()}catch(x){toast(x.message)}};
+if(d.loading&&!d.data)return <Loading/>;if(d.error)return <Empty title={t('failed')} text={d.error.message}/>;
+const rows=d.data.filter(r=>r.status===tab);
+return <Only roles={['admin','owner']}><Head title={t('nav_reports')}/><div className='tabs'>{['open','resolved','dismissed'].map(s=><button key={s} aria-pressed={tab===s} onClick={()=>setTab(s)}>{s} ({d.data.filter(r=>r.status===s).length})</button>)}</div>{!rows.length?<Empty title={t('nothing')}/>:<div className='list'>{rows.map(r=><div className='item' key={r.id}><span className='ic'>⚑</span><div><h3>{r.reason}</h3><p>{[r.target_type,r.profiles?.full_name,fdate(r.created_at,lang)].filter(Boolean).join(' · ')}</p></div>{r.status==='open'&&<div className='act'>{r.target_type==='post'&&<button className='btn red sm' onClick={()=>set(r,'resolved',true)}>{t('delete_content')}</button>}<button className='btn lime sm' onClick={()=>set(r,'resolved')}>{t('resolve')}</button><button className='btn ghost sm' onClick={()=>set(r,'dismissed')}>{t('dismiss')}</button></div>}</div>)}</div>}</Only>}

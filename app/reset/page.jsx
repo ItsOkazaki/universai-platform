@@ -1,0 +1,6 @@
+'use client';
+import {useState} from 'react';import Link from 'next/link';import {useRouter} from 'next/navigation';
+import {supabase} from '../../lib/supabase';import {useAuth} from '../../lib/core';import {useI18n} from '../../lib/i18n';import AuthLayout from '../../components/AuthLayout';
+export default function Reset(){const {t}=useI18n();const {session,loading}=useAuth();const r=useRouter();const [pw,setPw]=useState('');const [err,setErr]=useState('');const [busy,setBusy]=useState(false);
+const go=async e=>{e.preventDefault();setBusy(true);setErr('');const {error}=await supabase.auth.updateUser({password:pw});setBusy(false);if(error)setErr(error.message);else r.replace('/portal')};
+return <AuthLayout title={t('new_password')}>{loading?<p>{t('loading')}</p>:session?<form className='form1' onSubmit={go}><label className='fld'><span>{t('new_password')} ({t('min8')})</span><input type='password' required minLength={8} value={pw} onChange={e=>setPw(e.target.value)} autoComplete='new-password'/></label>{err&&<p className='err'>{err}</p>}<button className='btn lime' disabled={busy}>{t('save')}</button></form>:<p className='links'><Link href='/forgot'>{t('forgot')}</Link></p>}</AuthLayout>}
