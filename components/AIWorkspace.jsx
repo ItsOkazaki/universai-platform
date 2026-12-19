@@ -220,43 +220,50 @@ export default function AIWorkspace() {
               )}
               <h1>{t("a2_hero")}</h1>
               <p>{on ? t("a2_sub") : t("ai_power_note")}</p>
-              {on ? (
-                <>
-                  <div className="a2-chips">
-                    <button className="a2-chip" onClick={(e) => send(e, t("a2_chip1"))}>✦ {t("a2_chip1")}</button>
-                    <button className="a2-chip" onClick={(e) => send(e, t("a2_chip2"))}>↗ {t("a2_chip2")}</button>
-                    <button className="a2-chip" onClick={(e) => send(e, t("a2_chip3"))}>{"{ }"} {t("a2_chip3")}</button>
-                    <button className="a2-chip" onClick={(e) => send(e, t("a2_chip4"))}>✎ {t("a2_chip4")}</button>
+              <div className={"a2-live" + (on ? "" : " a2-locked")}>
+                <div className="a2-chips">
+                  <button className="a2-chip" onClick={(e) => send(e, t("a2_chip1"))}>✦ {t("a2_chip1")}</button>
+                  <button className="a2-chip" onClick={(e) => send(e, t("a2_chip2"))}>↗ {t("a2_chip2")}</button>
+                  <button className="a2-chip" onClick={(e) => send(e, t("a2_chip3"))}>{"{ }"} {t("a2_chip3")}</button>
+                  <button className="a2-chip" onClick={(e) => send(e, t("a2_chip4"))}>✎ {t("a2_chip4")}</button>
+                </div>
+                <div className="a2-feats">
+                  <span className="a2-feat"><i /> {t("a2_feat1")}</span>
+                  <span className="a2-feat"><i /> {t("a2_feat2")}</span>
+                  <span className="a2-feat"><i /> {t("a2_feat3")}</span>
+                </div>
+                <div className="a2-caps">
+                  <a href="https://sa6i-ai.vercel.app/#studio=image" target="_blank" rel="noopener noreferrer">🖼 {t("a2_cap_img")}</a>
+                  <a href="https://sa6i-ai.vercel.app/#studio=video" target="_blank" rel="noopener noreferrer">🎬 {t("a2_cap_vid")}</a>
+                  <a href="https://sa6i-ai.vercel.app/#studio=tools" target="_blank" rel="noopener noreferrer">🧰 {t("a2_cap_tools")}</a>
+                </div>
+                <section className="a2-tools">
+                  <div className="a2-tools-t">
+                    <h3>{t("a2_tools")}</h3>
+                    <small>{t("a2_tools_hint")}</small>
                   </div>
-                  <div className="a2-feats">
-                    <span className="a2-feat"><i /> {t("a2_feat1")}</span>
-                    <span className="a2-feat"><i /> {t("a2_feat2")}</span>
-                    <span className="a2-feat"><i /> {t("a2_feat3")}</span>
-                  </div>
-                  <section className="a2-tools">
-                    <div className="a2-tools-t">
-                      <h3>{t("a2_tools")}</h3>
-                      <small>{t("a2_tools_hint")}</small>
-                    </div>
-                    <div className="a2-grid">
-                      {TOOLS.map((tl) => (
-                        <button key={tl.id} className="a2-tool" onClick={() => {
-                          const p = t("a2_tool_ask") + " \u201C" + tl.name + "\u201D";
-                          setQ(p);
-                          setTimeout(() => taRef.current && taRef.current.focus(), 40);
-                        }}>
+                  <div className="a2-grid">
+                    {TOOLS.map((tl) => (
+                      <div key={tl.id} className="a2-tool">
+                        <button className="a2-tool-main" onClick={() => window.open("https://sa6i-ai.vercel.app/#tool=" + tl.id, "_blank", "noopener,noreferrer")}>
                           <span className="ic"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: tl.ico }} /></span>
                           <span className="tx">
                             <b>{tl.name}</b>
                             <small>{tl.sub}</small>
                           </span>
                         </button>
-                      ))}
-                    </div>
-                  </section>
-                </>
-              ) : (
-                <div className="a2-chips">
+                        <button className="a2-tool-ask" title={t("a2_tool_ask")} onClick={() => {
+                          const p = t("a2_tool_ask") + " \u201C" + tl.name + "\u201D";
+                          setQ(p);
+                          setTimeout(() => taRef.current && taRef.current.focus(), 40);
+                        }}>✦</button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+              {!on && (
+                <div className="a2-chips" style={{ marginTop: 14 }}>
                   <span className="a2-chip" style={{ cursor: "default", opacity: .8 }}>{t("ai_power_sub")}</span>
                 </div>
               )}
