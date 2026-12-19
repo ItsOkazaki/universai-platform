@@ -361,3 +361,23 @@ input[type=file]{padding:8px}
 .a2-tool-main { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:11px 12px; background:none; border:none; cursor:pointer; text-align:right; color:inherit; font:inherit; }
 .a2-tool-ask { flex:0 0 34px; margin:8px 8px 8px 0; border-radius:10px; border:1px solid rgba(212,242,90,.3); background:rgba(212,242,90,.08); color:#d4f25a; cursor:pointer; font-size:.95rem; transition:all .2s; }
 .a2-tool-ask:hover { background:rgba(212,242,90,.2); transform:none; }
+
+/* ---- UniVersAI dynamic logo: one wordmark, two illumination states ---- */
+.uvl{font-family:'Orbitron','Poppins','IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.02em;display:inline-block;user-select:none;direction:ltr;unicode-bidi:isolate}
+.uvl-seg{transition:color .55s ease,text-shadow .55s ease,opacity .55s ease}
+.uvl-xs{font-size:12px}
+.uvl-sm{font-size:15px}
+.uvl-md{font-size:19px}
+.uvl-nav{font-size:16px}
+.uvl-hero{font-size:clamp(26px,4.2vw,42px)}
+/* dimmed segment: dark gray, quiet but always readable */
+.uvl-on-univers .uvl-s-ai,.uvl-on-ai .uvl-s-univers{color:#5b5b66;opacity:.92;text-shadow:none}
+/* State 1 - UniVers active: soft icy-white glow */
+.uvl-on-univers .uvl-s-univers{color:#f2f7ff;opacity:1;text-shadow:0 0 8px rgba(226,238,255,.5),0 0 22px rgba(205,226,255,.3),0 0 46px rgba(185,212,255,.16)}
+/* State 2 - AI active: soft violet glow */
+.uvl-on-ai .uvl-s-ai{color:#cbb0ff;opacity:1;text-shadow:0 0 8px rgba(196,160,255,.55),0 0 22px rgba(170,120,255,.32),0 0 46px rgba(150,90,255,.18)}
+/* light surfaces: keep the same states, readable dim tone */
+.uvl-light.uvl-on-univers .uvl-s-ai,.uvl-light.uvl-on-ai .uvl-s-univers{color:#9a9aa4;opacity:1}
+.uvl-light.uvl-on-univers .uvl-s-univers{color:#2a2f3a;text-shadow:0 0 10px rgba(70,90,130,.25)}
+.uvl-light.uvl-on-ai .uvl-s-ai{color:#7c55d9;text-shadow:0 0 10px rgba(124,85,217,.3)}
+@media (prefers-reduced-motion:reduce){.uvl-seg{transition:none}}

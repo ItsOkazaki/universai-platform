@@ -6,6 +6,7 @@
 import { useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../lib/i18n";
+import UniVersLogo from "./UniVersLogo";
 
 export default function AssistantWidget() {
   const { t } = useI18n();
@@ -74,7 +75,7 @@ export default function AssistantWidget() {
             <span className="uv-mark">U</span>
             <div>
               <b>{t("nav_ai")}</b>
-              <small>UniVersAI</small>
+              <small><UniVersLogo activeSegment="ai" size="xs" /></small>
             </div>
             <button className="uv-x" onClick={() => setOpen(false)} aria-label="✕">✕</button>
           </header>

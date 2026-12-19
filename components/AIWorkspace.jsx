@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../lib/i18n";
+import UniVersLogo from "./UniVersLogo";
 
 const TOOLS = [
   { id: "judge", name: "Blind Judge", sub: "How a real reader sees it", ico: "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/>" },
@@ -213,6 +214,7 @@ export default function AIWorkspace() {
         <div className="a2-scroll" ref={scRef}>
           {showHero ? (
             <div className="a2-hero">
+              <UniVersLogo activeSegment={on ? "ai" : "univers"} size="hero" className="a2-logo" />
               {!on ? (
                 <button className="a2-orb" onClick={ignite} aria-label={t("ai_power_btn")}>{BULB}</button>
               ) : (

@@ -6,6 +6,7 @@
 
 import Link from "next/link";
 import { useI18n } from "../lib/i18n";
+import UniVersLogo from "./UniVersLogo";
 
 const MODULES = [
   { key: "platform", href: "/portal", ic: "▦", label: "m_platform" },
@@ -20,7 +21,7 @@ export default function ModuleShell({ active, children }) {
       <header className="uv-top">
         <Link href="/portal" className="uv-brand">
           <span className="uv-mark">U</span>
-          <span>UniVersAI</span>
+          <UniVersLogo activeSegment={active === "assistant" ? "ai" : "univers"} size="nav" />
         </Link>
         <nav className="uv-tabs">
           {MODULES.map((m) => (
