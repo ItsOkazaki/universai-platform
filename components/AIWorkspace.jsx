@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../lib/i18n";
 import UniVersLogo from "./UniVersLogo";
+import ArtFlow from "./ArtFlow";
+import Icon from "./Icon";
 
 const TOOLS = [
   { id: "judge", name: "Blind Judge", sub: "How a real reader sees it", ico: "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/>" },
@@ -205,8 +207,9 @@ export default function AIWorkspace() {
           <span className="ai-dot a2-dot" aria-hidden="true" />
           <h2>{t("m_assistant")}</h2>
           <div className="a2-pow">
+            <button className="a2-open-tab" onClick={() => window.open("/ai", "_blank")} title={t("ai_open_tab")} aria-label={t("ai_open_tab")}>↗ {t("ai_open_tab")}</button>
             <button className="a2-switch" onClick={togglePower} aria-label={t("ai_power_btn")} title={on ? t("ai_power_off") : t("ai_power_btn")}>
-              <i>{on ? "⚡" : "○"}</i>
+              <i>{on ? <Icon n="bolt" s={15} /> : "○"}</i>
             </button>
           </div>
         </header>
@@ -214,6 +217,7 @@ export default function AIWorkspace() {
         <div className="a2-scroll" ref={scRef}>
           {showHero ? (
             <div className="a2-hero">
+              <ArtFlow className="a2-art" opacity={0.42} density={5} />
               <UniVersLogo activeSegment={on ? "ai" : "univers"} size="hero" className="a2-logo" />
               {!on ? (
                 <button className="a2-orb" onClick={ignite} aria-label={t("ai_power_btn")}>{BULB}</button>
@@ -235,9 +239,9 @@ export default function AIWorkspace() {
                   <span className="a2-feat"><i /> {t("a2_feat3")}</span>
                 </div>
                 <div className="a2-caps">
-                  <a href="https://sa6i-ai.vercel.app/#studio=image" target="_blank" rel="noopener noreferrer">🖼 {t("a2_cap_img")}</a>
-                  <a href="https://sa6i-ai.vercel.app/#studio=video" target="_blank" rel="noopener noreferrer">🎬 {t("a2_cap_vid")}</a>
-                  <a href="https://sa6i-ai.vercel.app/#studio=tools" target="_blank" rel="noopener noreferrer">🧰 {t("a2_cap_tools")}</a>
+                  <a href="/tools#studio=image" target="_blank" rel="noopener noreferrer"><Icon n="image" s={15} /> {t("a2_cap_img")}</a>
+                  <a href="/tools#studio=video" target="_blank" rel="noopener noreferrer"><Icon n="film" s={15} /> {t("a2_cap_vid")}</a>
+                  <a href="/tools#studio=tools" target="_blank" rel="noopener noreferrer"><Icon n="toolbox" s={15} /> {t("a2_cap_tools")}</a>
                 </div>
                 <section className="a2-tools">
                   <div className="a2-tools-t">
@@ -247,7 +251,7 @@ export default function AIWorkspace() {
                   <div className="a2-grid">
                     {TOOLS.map((tl) => (
                       <div key={tl.id} className="a2-tool">
-                        <button className="a2-tool-main" onClick={() => window.open("https://sa6i-ai.vercel.app/#tool=" + tl.id, "_blank", "noopener,noreferrer")}>
+                        <button className="a2-tool-main" onClick={() => window.open("/tools#tool=" + tl.id, "_blank")}>
                           <span className="ic"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: tl.ico }} /></span>
                           <span className="tx">
                             <b>{tl.name}</b>

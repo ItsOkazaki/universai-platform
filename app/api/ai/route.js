@@ -1,15 +1,17 @@
-// UniVersAI -> AI assistant bridge (App Router, Next.js 13+)
-// Server-to-server proxy: the browser talks only to this route, so no CORS and no
-// exposed keys. Set SA6I_APP_KEY in the platform's Vercel env if the assistant gate is on.
+// UniVersAI native AI engine endpoint (App Router adapter).
+// The multi-provider assistant engine (lib/aiengine/chat.js) runs fully inside
+// the project — no external assistant service. The browser talks only to this
+// route: SSE in, SSE out.
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-const SA6I_CHAT = "https://sa6i-ai.vercel.app/api/chat";
+import handler from "../../../lib/aiengine/chat";
 
-export async function POST(req) {
+export async function POST(r) {
   let body;
   try {
-    body = await req.json();
+    body = await r.json();
   } catch {
     return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
       status: 400,
@@ -17,26 +19,61 @@ export async function POST(req) {
     });
   }
 
-  const upstream = await fetch(SA6I_CHAT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "text/event-stream",
-      ...(process.env.UNIVERSAI_APP_KEY ? { "X-UniVersAI-Key": process.env.UNIVERSAI_APP_KEY } : {}),
-    },
-    body: JSON.stringify({
-      messages: body.messages,
-      mode: body.mode || "general",
-      stream: true,
-    }),
-  });
+  // The workspace always expects SSE — force streaming on like the old bridge did.
+  body.stream = true;
 
-  // Pass the SSE stream straight through.
-  return new Response(upstream.body, {
-    status: upstream.status,
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
+  const req = {
+    method: "POST",
+    headers: Object.fromEntries(r.headers.entries()),
+    body,
+  };
+
+  let status = 200;
+  let ctype = "text/event-stream; charset=utf-8";
+  let cache = "no-cache, no-transform";
+  let controller = null;
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    start(c) { controller = c; },
+    cancel() { controller = null; },
+  });
+  const push = (s) => { try { if (controller) controller.enqueue(enc.encode(s)); } catch {} };
+  const close = () => { try { if (controller) controller.close(); } catch {} controller = null; };
+
+  const res = {
+    setHeader(k, v) {
+      if (/content-type/i.test(k)) ctype = v;
+      if (/cache-control/i.test(k)) cache = v;
     },
+    writeHead(s, h) {
+      status = s || 200;
+      if (h) {
+        if (h["Content-Type"]) ctype = h["Content-Type"];
+        if (h["Cache-Control"]) cache = h["Cache-Control"];
+      }
+      return res;
+    },
+    write(chunk) { push(typeof chunk === "string" ? chunk : String(chunk)); return true; },
+    end() { close(); },
+    status(s) {
+      status = s;
+      return {
+        json(o) {
+          ctype = "application/json";
+          push(JSON.stringify(o));
+          close();
+          return new Response(null, { status: s });
+        },
+      };
+    },
+  };
+
+  Promise.resolve(handler(req, res))
+    .catch(() => {})
+    .finally(() => close());
+
+  return new Response(stream, {
+    status,
+    headers: { "Content-Type": ctype, "Cache-Control": cache },
   });
 }

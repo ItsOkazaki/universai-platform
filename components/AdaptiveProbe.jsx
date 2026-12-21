@@ -2,17 +2,41 @@
 
 // Adaptive Computing Framework — module 3. Measures the device (CPU, memory,
 // graphics) in the browser and reports which AI model sizes it can run
-// locally. Estimates only; nothing leaves the device.
+// locally (4-bit quantised models, from Tiny to Ultra). Estimates only;
+// nothing leaves the device.
 
 import { useState } from "react";
 import { useI18n } from "../lib/i18n";
 
 const TIERS = [
-  { name: "Tiny · ~0.4B", need: 1 },
-  { name: "Small · ~1B", need: 2 },
-  { name: "Medium · ~3B", need: 4 },
-  { name: "Large · ~8B", need: 8 },
+  { name: "Tiny · ~0.5B",  need: 1,  models: "Qwen3-0.6B · Llama 3.2 1B · SmolLM2",     useKey: "use0" },
+  { name: "Small · ~1.5B", need: 2,  models: "Qwen3-1.7B · Gemma 3 1B · Phi-4-mini",     useKey: "use1" },
+  { name: "Medium · ~3B",  need: 4,  models: "Llama 3.2 3B · Qwen3-4B · Gemma 3 4B",     useKey: "use2" },
+  { name: "Large · ~8B",   need: 8,  models: "Qwen3-8B · Llama 3.1 8B · Mistral 7B",     useKey: "use3" },
+  { name: "XL · ~14B",     need: 12, models: "Qwen3-14B · Phi-4 14B · Gemma 3 12B",      useKey: "use4" },
+  { name: "XXL · ~32B",    need: 24, models: "Qwen3-32B · Gemma 3 27B",                  useKey: "use5" },
+  { name: "Ultra · ~70B",  need: 48, models: "Llama 3.1 70B · Qwen2.5-72B",              useKey: "use6" },
 ];
+
+// Turn raw WebGL renderer strings (ANGLE wrappers, API suffixes) into the
+// actual graphics chip name when possible.
+function prettyGpu(s) {
+  if (!s) return s;
+  let g = String(s).replace(/^ANGLE\s*\(/i, "").replace(/\)$/, "");
+  const parts = g.split(",");
+  const pick =
+    parts.find((p) =>
+      /Graphics|GPU|Radeon|GeForce|Adreno|Mali|Arc|SwiftShader|llvmpipe|Apple|NVIDIA|Intel|AMD|Qualcomm/i.test(p) &&
+      !/^\s*(Direct3D|OpenGL|Vulkan|Metal|D3D)/i.test(p)
+    ) || parts.slice(1).join(",") || g;
+  g = pick
+    .replace(/\(0x[0-9A-Fa-f]+\)/g, "")
+    .replace(/\bDirect3D.*$/i, "")
+    .replace(/\b(OpenGL|Vulkan|Metal|D3D)\b.*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return g || s;
+}
 
 export default function AdaptiveProbe() {
   const { t } = useI18n();
@@ -46,7 +70,7 @@ export default function AdaptiveProbe() {
     setD({
       cores: cores ? String(cores) : t("no"),
       ram: ram ? ram + " GiB" : ramUsed + " GiB*",
-      gpu: gpu || t("no"),
+      gpu: prettyGpu(gpu) || t("no"),
       webgpu: webgpu ? t("yes") : t("no"),
       storage: storage || t("no"),
       ramUsed,
@@ -62,6 +86,8 @@ export default function AdaptiveProbe() {
     return "bad";
   }
 
+  const best = d ? TIERS.filter((ti) => verdict(ti.need) === "ok").slice(-1)[0] : null;
+
   return (
     <div className="uv-adp">
       <span className="uv-chip">{t("contrib3")}</span>
@@ -69,11 +95,12 @@ export default function AdaptiveProbe() {
       <p className="lead">{t("adv_hero_d")}</p>
 
       <button className="uv-cta" onClick={measure} disabled={busy}>
-        {busy ? t("measuring") : t("measure")}
+        {busy ? t("measuring") : d ? t("measure_again") : t("measure")}
       </button>
 
       {d && (
         <>
+          <h2 className="adv-h">{t("adv_stats_h")}</h2>
           <div className="uv-grid4">
             <div className="uv-stat"><div className="k">{t("d_cpu")}</div><div className="v">{d.cores}</div></div>
             <div className="uv-stat"><div className="k">{t("d_ram")}</div><div className="v">{d.ram}</div></div>
@@ -87,19 +114,24 @@ export default function AdaptiveProbe() {
               <tr>
                 <th>{t("fit_tier")}</th>
                 <th>{t("fit_need")}</th>
+                <th>{t("fit_use")}</th>
+                <th>{t("fit_models")}</th>
                 <th>{t("fit_verdict")}</th>
               </tr>
             </thead>
             <tbody>
               {TIERS.map((ti) => {
                 const v = verdict(ti.need);
+                const isBest = best && ti.name === best.name;
                 return (
-                  <tr key={ti.name}>
+                  <tr key={ti.name} className={isBest ? "best-row" : ""}>
                     <td><b>{ti.name}</b></td>
                     <td>{ti.need} GiB</td>
+                    <td className="adv-use">{t(ti.useKey)}</td>
+                    <td className="adv-models">{ti.models}</td>
                     <td>
-                      <span className={"uv-pill " + v}>
-                        {v === "ok" ? t("fit_ok") : v === "mid" ? t("fit_mid") : t("fit_heavy")}
+                      <span className={"uv-pill " + (isBest ? "best" : v)}>
+                        {isBest ? t("fit_best_p") : v === "ok" ? t("fit_ok") : v === "mid" ? t("fit_mid") : t("fit_heavy")}
                       </span>
                     </td>
                   </tr>
@@ -108,9 +140,14 @@ export default function AdaptiveProbe() {
             </tbody>
           </table>
 
+          <h2 className="adv-h">{t("adv_rec_h")}</h2>
           <div className="uv-verdict">
-            <div className="t">
-              {t("fit_ok")}: {TIERS.filter((ti) => verdict(ti.need) === "ok").slice(-1)[0]?.name || "—"}
+            <div className="t">{t("fit_best")}: {best ? best.name : "—"}</div>
+            <div className="d">
+              {t("fit_reason")
+                .replace("{ram}", d.ram)
+                .replace("{gpu}", d.webgpu)
+                .replace("{tier}", best ? best.name : "—")}
             </div>
             <div className="d">{t("m_adaptive_d")}</div>
           </div>

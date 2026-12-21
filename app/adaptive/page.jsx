@@ -5,7 +5,7 @@ import AdaptiveProbe from "../../components/AdaptiveProbe";
 
 export const metadata = {
   title: "UniVersAI | الإطار التكيفي",
-  description: "الإطار التكيفي للحوسبة داخل UniVersAI",
+  description: "الإطار التكيفي للحوسبة داخل UniVersAI — يقيس قدرات الجهاز ويقترح حجم النموذج المحلي من Tiny إلى Ultra",
 };
 
 export default function AdaptivePage() {

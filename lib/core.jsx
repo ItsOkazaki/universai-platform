@@ -19,8 +19,9 @@ useEffect(()=>{let live=true;setS(x=>({...x,loading:true}));Promise.resolve().th
 return {...s,reload:()=>setN(x=>x+1)}}
 export const sname=(s,l)=>!s?'':(l==='en'&&s.name_en)||(l==='fr'&&s.name_fr)||s.name;
 export const fdate=(d,l)=>d?new Date(d).toLocaleDateString(l==='ar'?'ar-DZ-u-nu-latn':l==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-const OK=['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.presentationml.presentation','image/png','image/jpeg','image/webp'];
-export const fileError=f=>!OK.includes(f.type)?'file_bad_type':f.size>52428800?'file_too_big':null;
+const OK=['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.presentationml.presentation','image/png','image/jpeg','image/webp','text/plain','text/markdown','text/csv','text/rtf','application/json','application/rtf'];
+const EXT_OK=/\.(pdf|docx|pptx|txt|md|csv|json|png|jpe?g|webp|rtf)$/i;
+export const fileError=f=>!(OK.includes(f.type)||(!f.type&&EXT_OK.test(f.name||'')))?'file_bad_type':f.size>52428800?'file_too_big':null;
 export async function uploadFile(bucket,folder,f){const path=folder+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9._-]+/g,'_');const {error}=await supabase.storage.from(bucket).upload(path,f,{contentType:f.type});if(error)throw error;return path}
 export async function downloadFile(bucket,path){const {data,error}=await supabase.storage.from(bucket).createSignedUrl(path,120,{download:true});if(error)throw error;window.location.assign(data.signedUrl)}
 const SP='id,name,name_en,name_fr';
