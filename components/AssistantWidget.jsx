@@ -4,6 +4,7 @@
 // streams through the /api/ai bridge so the provider never sees the user.
 
 import { useRef, useState, useEffect } from "react";
+import Icon from './Icon';
 import { createPortal } from "react-dom";
 import { useI18n } from "../lib/i18n";
 import UniVersLogo from "./UniVersLogo";
@@ -65,7 +66,7 @@ export default function AssistantWidget() {
   return createPortal(
     <>
       <button className="uv-fab" onClick={() => setOpen(!open)} aria-label={t("nav_ai")}>
-        <span className="uv-fab-ic" aria-hidden="true">✦</span>
+        <span className="uv-fab-ic" aria-hidden="true"><Icon n="sparkles" s={13} /></span>
         <span className="uv-fab-tx">{t("nav_ai")}</span>
       </button>
 

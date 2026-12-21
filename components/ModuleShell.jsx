@@ -16,9 +16,9 @@ const MODULES = [
 ];
 
 export default function ModuleShell({ active, children }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
-    <div dir="rtl">
+    <div dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="uv-top">
         <Link href="/portal" className="uv-brand">
           <UniVersLogo activeSegment={active === "assistant" ? "ai" : "univers"} size="nav" />

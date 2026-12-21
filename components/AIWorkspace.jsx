@@ -221,7 +221,7 @@ export default function AIWorkspace() {
                   <button className="a2-chip" onClick={(e) => send(e, t("a2_chip1"))}>✦ {t("a2_chip1")}</button>
                   <button className="a2-chip" onClick={(e) => send(e, t("a2_chip2"))}>↗ {t("a2_chip2")}</button>
                   <button className="a2-chip" onClick={(e) => send(e, t("a2_chip3"))}>{"{ }"} {t("a2_chip3")}</button>
-                  <button className="a2-chip" onClick={(e) => send(e, t("a2_chip4"))}>✎ {t("a2_chip4")}</button>
+                  <button className="a2-chip" onClick={(e) => send(e, t("a2_chip4"))}><Icon n="pen" s={14} /> {t("a2_chip4")}</button>
                 </div>
 <section className="a2-tools">
                   <div className="a2-tools-t">

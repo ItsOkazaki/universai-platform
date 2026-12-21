@@ -53,7 +53,7 @@ function SubForm({assignment,profile,toast,t,onDone}){
     setBusy(false);
   }
   return <form className='sub-form' onSubmit={submit}>
-    <div className='sub-form-t'>✎ {t('sub_submit')}</div>
+    <div className='sub-form-t'><Icon n="pen" s={14}/> {t('sub_submit')}</div>
     <label className='fld'><span>{t('sub_file')}</span>
       <input type='file' accept='.pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg' onChange={e=>setFile(e.target.files[0]||null)}/>
     </label>
@@ -164,14 +164,14 @@ export default function Assignments(){
     </form>}
     {!d.data.a.length?<Empty title={t('nothing')}/>:<div className='list'>{d.data.a.map(a=>
       <div className='item' key={a.id}>
-        <span className='ic'>✎</span>
+        <span className='ic'><Icon n="pen" s={16}/></span>
         <div>
           <h3>{a.title}</h3>
           <p>{[a.subjects?.name,a.due_at&&t('due')+': '+fdate(a.due_at,lang)].filter(Boolean).join(' · ')}</p>
           {a.description&&<p>{a.description}</p>}
           {profile.role==='student'&&(openSub===a.id
             ?<SubForm assignment={a} profile={profile} toast={toast} t={t} onDone={()=>setSubTick(x=>x+1)}/>
-            :<button className='btn sm' onClick={()=>setOpenSub(a.id)}>✎ {t('sub_submit')}</button>)}
+            :<button className='btn sm' onClick={()=>setOpenSub(a.id)}><Icon n="pen" s={14}/> {t('sub_submit')}</button>)}
           {staff&&<SubList assignment={a} t={t} toast={toast} refreshKey={subTick}/>}
         </div>
         <div className='act'>
