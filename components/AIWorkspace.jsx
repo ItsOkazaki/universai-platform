@@ -1,8 +1,9 @@
 "use client";
+const openTab = (url) => { try { const w = window.open(url, "_blank"); if (!w) location.href = url; } catch { location.href = url; } };
 
 // Native AI workspace — the full UniVersAI assistant experience built directly
 // into the platform (no embeds): dark-neon design, conversation history,
-// quick actions, the fourteen-tool belt, and a power switch that ignites
+// quick actions, the full tool belt, and a power switch that ignites
 // the assistant like a lightbulb.
 
 import { useEffect, useRef, useState } from "react";
@@ -10,23 +11,7 @@ import { useI18n } from "../lib/i18n";
 import UniVersLogo from "./UniVersLogo";
 import ArtFlow from "./ArtFlow";
 import Icon from "./Icon";
-
-const TOOLS = [
-  { id: "judge", name: "Blind Judge", sub: "How a real reader sees it", ico: "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/>" },
-  { id: "plain", name: "Plain Talk", sub: "Strip the hype from any text", ico: "<path d=\"M4 6h16M4 12h10M4 18h7\"/>" },
-  { id: "script", name: "Video Script", sub: "Short-form video script", ico: "<path d=\"M5 4h14v16H5zM8 8h8M8 12h8M8 16h5\"/>" },
-  { id: "json", name: "JSON formatter", sub: "Pretty-print or minify JSON", ico: "<path d=\"M9 4H7v16h2M15 4h2v16h2\"/>" },
-  { id: "regex", name: "Regex tester", sub: "Match, count and list groups", ico: "<path d=\"M12 4v16M6 7l12 10M18 7 6 17\"/>" },
-  { id: "qr", name: "QR code", sub: "Text or link to PNG", ico: "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z\"/>" },
-  { id: "hash", name: "Hash & base64", sub: "SHA-256, SHA-1, base64", ico: "<path d=\"M9 4 7 20M17 4l-2 16M5 9h14M4 15h14\"/>" },
-  { id: "b64img", name: "Image to base64", sub: "Inline a picture into CSS/HTML", ico: "<path d=\"M4 5h16v14H4zM4 15l4-4 3 3 4-5 5 6\"/>" },
-  { id: "img2pdf", name: "Images to PDF", sub: "Several photos into one PDF", ico: "<path d=\"M8 3h8l4 4v14H4V3zM16 3v4h4M8 13h6M8 17h8\"/>" },
-  { id: "compress", name: "Compress image", sub: "Shrink a photo to WebP/JPEG", ico: "<path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/>" },
-  { id: "exif", name: "Strip metadata", sub: "Re-save a photo with no EXIF", ico: "<path d=\"M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7l8-4z\"/>" },
-  { id: "csv", name: "CSV to JSON", sub: "Turn a sheet into records", ico: "<path d=\"M4 5h16v14H4zM4 10h16M4 15h16M10 5v14M15 5v14\"/>" },
-  { id: "case", name: "Text toolkit", sub: "Case, count, slug, reverse", ico: "<path d=\"M6 7V5h12v2M12 5v14M9 19h6\"/>" },
-  { id: "fit", name: "Device check", sub: "What AI runs on your device", ico: "<path d=\"M4 12h3l2-6 3 12 3-9 2 3h3\"/>" },
-];
+import { TOOLS } from "./ToolBelt";
 
 const HKEY = "universai_platform_ai_chats";
 const ONKEY = "universai_ai_on";
@@ -155,6 +140,11 @@ export default function AIWorkspace() {
         for (const l of lines) {
           try {
             const j = JSON.parse(l.slice(5));
+            if (j.error) {
+              acc += (acc ? "\n" : "") + "Error: " + String(j.error).slice(0, 220);
+              setMsgs([...next, { role: "assistant", content: acc }]);
+              break;
+            }
             if (j.type === "done") break;
             if (j.delta) {
               acc += j.delta;
@@ -197,7 +187,7 @@ export default function AIWorkspace() {
           )}
         </div>
         <div className="a2-side-foot">
-          <div><b>14</b> — {t("a2_feat2")}</div>
+          <div><b>{TOOLS.length}</b> — {t("a2_tools")}</div>
           <div>{t("a2_feat1")}</div>
         </div>
       </aside>
@@ -207,9 +197,9 @@ export default function AIWorkspace() {
           <span className="ai-dot a2-dot" aria-hidden="true" />
           <h2>{t("m_assistant")}</h2>
           <div className="a2-pow">
-            <button className="a2-open-tab" onClick={() => window.open("/ai", "_blank")} title={t("ai_open_tab")} aria-label={t("ai_open_tab")}>↗ {t("ai_open_tab")}</button>
+            <button className="a2-open-tab" onClick={() => openTab("https://sa6i-ai.vercel.app")} title={t("ai_open_tab")} aria-label={t("ai_open_tab")}>↗ {t("ai_open_tab")}</button>
             <button className="a2-switch" onClick={togglePower} aria-label={t("ai_power_btn")} title={on ? t("ai_power_off") : t("ai_power_btn")}>
-              <i>{on ? <Icon n="bolt" s={15} /> : "○"}</i>
+              <i>{on ? <Icon n="bolt" s={15} /> : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M12 3v8" /><path d="M6.8 6.8a7.5 7.5 0 1 0 10.4 0" /></svg>}</i>
             </button>
           </div>
         </header>
@@ -233,17 +223,7 @@ export default function AIWorkspace() {
                   <button className="a2-chip" onClick={(e) => send(e, t("a2_chip3"))}>{"{ }"} {t("a2_chip3")}</button>
                   <button className="a2-chip" onClick={(e) => send(e, t("a2_chip4"))}>✎ {t("a2_chip4")}</button>
                 </div>
-                <div className="a2-feats">
-                  <span className="a2-feat"><i /> {t("a2_feat1")}</span>
-                  <span className="a2-feat"><i /> {t("a2_feat2")}</span>
-                  <span className="a2-feat"><i /> {t("a2_feat3")}</span>
-                </div>
-                <div className="a2-caps">
-                  <a href="/tools#studio=image" target="_blank" rel="noopener noreferrer"><Icon n="image" s={15} /> {t("a2_cap_img")}</a>
-                  <a href="/tools#studio=video" target="_blank" rel="noopener noreferrer"><Icon n="film" s={15} /> {t("a2_cap_vid")}</a>
-                  <a href="/tools#studio=tools" target="_blank" rel="noopener noreferrer"><Icon n="toolbox" s={15} /> {t("a2_cap_tools")}</a>
-                </div>
-                <section className="a2-tools">
+<section className="a2-tools">
                   <div className="a2-tools-t">
                     <h3>{t("a2_tools")}</h3>
                     <small>{t("a2_tools_hint")}</small>
@@ -251,7 +231,7 @@ export default function AIWorkspace() {
                   <div className="a2-grid">
                     {TOOLS.map((tl) => (
                       <div key={tl.id} className="a2-tool">
-                        <button className="a2-tool-main" onClick={() => window.open("/tools#tool=" + tl.id, "_blank")}>
+                        <button className="a2-tool-main" onClick={() => openTab("/tools#tool=" + tl.id)}>
                           <span className="ic"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: tl.ico }} /></span>
                           <span className="tx">
                             <b>{tl.name}</b>
@@ -267,6 +247,17 @@ export default function AIWorkspace() {
                     ))}
                   </div>
                 </section>
+                <div className="a2-feats">
+                  <span className="a2-feat"><i /> {t("a2_feat1")}</span>
+                  <span className="a2-feat"><i /> {t("a2_feat2")}</span>
+                  <span className="a2-feat"><i /> {t("a2_feat3")}</span>
+                </div>
+                <div className="a2-caps">
+                  <a href="/tools#studio=image" onClick={(e) => { e.preventDefault(); openTab("/tools#studio=image"); }}><Icon n="image" s={15} /> {t("a2_cap_img")}</a>
+                  <a href="/tools#studio=video" onClick={(e) => { e.preventDefault(); openTab("/tools#studio=video"); }}><Icon n="film" s={15} /> {t("a2_cap_vid")}</a>
+                  <a href="/tools#studio=tools" onClick={(e) => { e.preventDefault(); openTab("/tools#studio=tools"); }}><Icon n="toolbox" s={15} /> {t("a2_cap_tools")}</a>
+                </div>
+                
               </div>
               {!on && (
                 <div className="a2-chips" style={{ marginTop: 14 }}>

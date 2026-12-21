@@ -1,6 +1,6 @@
 "use client";
 
-// Native toolbelt — the full 14-tool suite + media studio, running inside
+// Native toolbelt — the full 16-tool suite (2 AI-powered) + media studio, running inside
 // UniVersAI itself. Ported from the standalone assistant engine so every
 // feature works natively; nothing links outside the project.
 
@@ -14,7 +14,7 @@ import {
   downloadBlob, fitHtml, fitText, judgeText, qrMatrix, qrToCanvas, sha,
 } from "../lib/toolkit";
 
-const TOOLS = [
+export const TOOLS = [
   {
     id: "judge", name: "Blind Judge", sub: "How a real reader sees it", ico: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>',
     fields: [
@@ -210,7 +210,99 @@ const TOOLS = [
       return { title: "Device check", html: fitHtml(f), text: fitText(f), copy: true };
     },
   },
+  {
+    id: "secreview",
+    name: "Security Review",
+    sub: "AI audit — OWASP-style findings",
+    ico: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    fields: [
+      { k: "text", type: "textarea", label: "Paste code, config or an endpoint description", ph: "e.g. an Express route, a SQL query, an API config, a login form…" },
+      { k: "focus", type: "select", label: "Focus", opts: [["all", "Full OWASP sweep"], ["api", "API, auth & sessions"], ["db", "SQL & data access"]] },
+    ],
+    ai: true,
+    run: async (v) => {
+      if (!v.text || v.text.trim().length < 30) throw new Error("Paste at least a couple of lines to review.");
+      const out = await aiAsk(`You are a senior application security reviewer (OWASP-oriented). Audit ONLY the material below. Return a compact Markdown report with exactly these sections:
+## Findings
+One line per finding: "- [CRITICAL|HIGH|MEDIUM|LOW] title — where — why it matters". Only issues actually visible in the material.
+## Evidence
+Up to 3 short excerpts (max 3 lines each) showing the issue.
+## Fixes
+Numbered concrete remediations, code snippets where useful.
+## Score
+X/100 with one sentence of rationale.
+Focus area: ${v.focus || "all"}.
+Material:
+${v.text.trim()}`);
+      return { title: "Security review", text: out, copy: true };
+    },
+  },
+  {
+    id: "paper",
+    name: "Thesis Review",
+    sub: "Acceptance-style review of your draft",
+    ico: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>',
+    fields: [
+      { k: "text", type: "textarea", label: "Paste a chapter, abstract or section of your draft", ph: "The more complete the passage, the sharper the review." },
+      { k: "kind", type: "select", label: "Review for", opts: [["thesis", "Thesis / mémoire (encadreur)"], ["paper", "Conference paper"]] },
+    ],
+    ai: true,
+    run: async (v) => {
+      if (!v.text || v.text.trim().length < 80) throw new Error("Paste at least a paragraph of your draft to review.");
+      const kind = v.kind === "paper" ? "a conference paper (acceptance probability mindset)" : "a university thesis reviewed by an encadreur";
+      const out = await aiAsk(`You are a calibrated peer reviewer: assess SEPARATELY (1) scientific value — what becomes possible or understandable if the claims hold, and (2) credibility — whether the evidence, proofs or experiments support the claims, plus (3) novelty. Review the draft below as ${kind}. Return Markdown with exactly these sections:
+## Verdict
+- Readiness: X% (or a grade for a thesis) + one-line summary.
+## Biggest weakness
+The single revision with the highest payoff.
+## Strengths
+Top 3, each with a short justification.
+## Weaknesses
+Ranked, each quoting the draft (short quote) as evidence.
+## Revision plan
+Numbered steps ordered by impact.
+Rules: quote the draft when criticizing; be specific; no generic advice; if a passage is unclear, say exactly what is missing.
+Draft:
+${v.text.trim()}`);
+      return { title: "Thesis review", text: out, copy: true };
+    },
+  },
 ];
+
+async function aiAskOnce(prompt, onDelta) {
+  const res = await fetch("/api/ai", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: prompt }] }),
+  });
+  if (!res.ok || !res.body) throw new Error("AI engine offline");
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let acc = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const lines = dec.decode(value, { stream: true }).split("\n").filter((l) => l.startsWith("data: "));
+    for (const l of lines) {
+      try {
+        const j = JSON.parse(l.slice(5));
+        if (j.error) throw new Error(String(j.error).slice(0, 220));
+        if (j.type === "done") { if (!acc.trim()) throw new Error("The engine returned an empty response — try again."); return acc; }
+        if (j.delta) { acc += j.delta; if (onDelta) onDelta(acc); }
+      } catch (e) { if (e && e.message && !e.message.includes("JSON")) throw e; }
+    }
+  }
+  if (!acc.trim()) throw new Error("The engine returned an empty response — try again.");
+  return acc;
+}
+async function aiAsk(prompt, onDelta) {
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await aiAskOnce(prompt, onDelta); }
+    catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 1200 * (attempt + 1))); }
+  }
+  throw lastErr || new Error("AI engine failed");
+}
 
 function Field({ f, val, set }) {
   if (f.type === "textarea") return <textarea value={val || ""} placeholder={f.ph} onChange={(e) => set(e.target.value)} rows={5} />;
@@ -425,7 +517,7 @@ export default function ToolBelt() {
                 <div className="tb-out">
                   <div className="tb-out-t">{out.title}{out.note ? <small> · {out.note}</small> : null}</div>
                   {out.html && <div className="tb-fit" dangerouslySetInnerHTML={{ __html: out.html }} />}
-                  {out.text && <pre>{out.text}</pre>}
+                  {out.text && <pre dir="ltr" style={{textAlign:"left"}}>{out.text}</pre>}
                   {out.canvas && <img className="tb-qr" src={out.canvas.toDataURL("image/png")} alt="QR" />}
                   <div className="tb-row">
                     {out.copy && <button className="tb-btn" onClick={copyOut}>{copied ? "✓ " + t("tb_copied") : "⧉ " + t("tb_copy")}</button>}

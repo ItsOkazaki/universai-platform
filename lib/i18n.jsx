@@ -1,5 +1,6 @@
 'use client';
 import {createContext,useContext,useEffect,useState,useCallback} from 'react';
+import {usePathname} from 'next/navigation';
 export const DAYS={ar:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],en:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],fr:['Dim','Lun','Mar','Mer','Jeu','Ven','Sam']};
 const K={
 app:['UniVersAI','UniVersAI','UniVersAI'],
@@ -149,6 +150,7 @@ nav_enroll:['التسجيل في تخصص','Enrollment','Inscription'],
 nav_settings:['الإعدادات','Settings','Paramètres'],
 nav_registry:['الربط الجامعي','University link','Lien universitaire'],
 nav_buses:['الحافلات','Buses','Bus'],
+nav_tools:['الأدوات','Tools','Outils'],
 verified_badge:['موثق','Verified','Vérifié'],
 search_hint:['اكتب للبحث في المحاضرات والواجبات والمكتبة والإعلانات، أو انتقل مباشرة…','Search lectures, assignments, library and announcements, or jump anywhere…','Recherchez cours, devoirs, bibliothèque et annonces, ou allez directement…'],
 search_all:['عرض كل النتائج لـ','See all results for','Voir tous les résultats pour'],
@@ -306,6 +308,23 @@ const C=createContext({lang:'ar',setLang:()=>{},t:k=>k});
 export function I18nProvider({children}){const [lang,setL]=useState('ar');
 useEffect(()=>{const l=localStorage.getItem('lang');if(IDX[l]!==undefined)setL(l)},[]);
 useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'},[lang]);
+  const pn = usePathname();
+  useEffect(()=>{
+    const T = {
+      '/login':['تسجيل الدخول','Log in','Se connecter'],
+      '/register':['إنشاء حساب','Create account','Créer un compte'],
+      '/ai':['المساعد الذكي','AI Assistant','Assistant IA'],
+      '/tools':['الأدوات','Tools','Outils'],
+      '/adaptive':['الإطار التكيفي','Adaptive Framework','Cadre adaptatif'],
+      '/portal':['لوحة التحكم','Dashboard','Tableau de bord'],
+    };
+    const p = window.location.pathname;
+    let sub = null;
+    Object.keys(T).sort((a,b)=>b.length-a.length).forEach(k=>{if(!sub && (p===k || p.startsWith(k+'/'))) sub=T[k];});
+    // set after Next's own metadata pass so hydration doesn't overwrite us
+    const id = setTimeout(()=>{ document.title = sub ? 'UniVersAI | '+sub[IDX[lang]] : 'UniVersAI'; }, 150);
+    return ()=>clearTimeout(id);
+  },[lang, pn]);
 const setLang=useCallback(l=>{localStorage.setItem('lang',l);setL(l)},[]);
 const t=useCallback(k=>K[k]?K[k][IDX[lang]]:k,[lang]);
 return <C.Provider value={{lang,setLang,t}}>{children}</C.Provider>}

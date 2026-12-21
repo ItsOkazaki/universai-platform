@@ -19,9 +19,9 @@ nav a:hover{background:rgba(255,255,255,.1);transform:translateX(-5px)}
 nav a[aria-current=page]{background:#fff;color:#111;font-weight:600;transform:none}
 .langs{display:flex;gap:6px;padding:10px 14px;margin-top:auto}
 .langs button{flex:1;text-align:center;border-radius:999px;padding:7px 0;font-size:12px;font-weight:600;background:rgba(255,255,255,.12);color:#fff;transition:background .3s}
-.langs button[aria-pressed=true]{background:var(--lime);color:#111}
+.langs button[aria-pressed=true]{background:var(--lime);color:#131318}
 .langs.lt button{background:rgba(0,0,0,.08);color:var(--ink)}
-.langs.lt button[aria-pressed=true]{background:var(--lime)}
+.langs.lt button[aria-pressed=true]{background:var(--lime);color:#131318}
 .langs.lt{margin-top:18px;padding:0}
 main{background:var(--panel);border-radius:26px;padding:22px;min-width:0;position:relative;overflow:hidden;isolation:isolate}
 main::before,main::after{content:'';position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.8;pointer-events:none}
@@ -36,7 +36,7 @@ main::after{width:400px;height:400px;background:var(--lime);bottom:-110px;inset-
 .search input{border:0;background:none;outline:0;padding:0;height:100%;border-radius:0}
 .bell{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;text-align:center}
 .bell b{position:absolute;top:-2px;inset-inline-end:-2px;background:var(--lime);color:#111;border-radius:999px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center}
-.pop{position:absolute;top:52px;inset-inline-start:0;width:310px;max-height:420px;overflow:auto;border-radius:20px;box-shadow:0 12px 40px #0003;padding:8px;z-index:5;background:var(--glass2);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid var(--gb);opacity:0;visibility:hidden;transform:translateY(-10px) scale(.95);transform-origin:top;transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1),visibility .3s}
+.pop{position:absolute;top:52px;inset-inline-end:0;width:310px;max-height:420px;overflow:auto;border-radius:20px;box-shadow:0 12px 40px #0003;padding:8px;z-index:5;background:var(--glass2);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid var(--gb);opacity:0;visibility:hidden;transform:translateY(-10px) scale(.95);transform-origin:top;transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1),visibility .3s}
 .pop.open{opacity:1;visibility:visible;transform:none}
 .pop>div{padding:10px 12px;font-size:13px;color:var(--mut)}
 .nitem{display:block;width:100%;padding:10px 12px;border-radius:12px;font-size:13px}.nitem small{display:block;color:var(--mut)}.nitem.u{background:var(--lavs)}
@@ -49,10 +49,7 @@ h2{font-size:18px;margin:0 0 10px}
 .card,.item,.empty,.search,.bell,.pill{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--gb)}
 .card{border-radius:26px;padding:18px;position:relative;min-width:0;box-shadow:0 10px 34px rgba(50,40,100,.09),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s;display:block}
 a.card:hover,.card.hv:hover{transform:translateY(-5px);box-shadow:0 18px 44px rgba(50,40,100,.16)}
-.card::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.34),transparent 65%)}
-.card:hover::after{opacity:1}
 .card.dark{background:var(--gd);color:#fff;border-color:rgba(255,255,255,.14)}
-.dark::after{background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.12),transparent 65%)}
 .wide{grid-column:span 2}.tall{grid-row:span 2}
 .cta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
 .ct{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;margin-bottom:6px}
@@ -351,7 +348,7 @@ input[type=file]{padding:8px}
 .a2.on .a2-switch{background:rgba(212,242,90,.22);border-color:rgba(212,242,90,.6)}
 .a2.on .a2-switch i{inset-inline-start:29px;background:var(--lime);color:#131318;box-shadow:0 0 14px rgba(212,242,90,.8)}
 
-.a2-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:6px 22px 12px}
+.a2-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:6px 22px 96px}
 .a2-scroll::-webkit-scrollbar{width:8px}.a2-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:99px}
 .a2-hero{margin:auto 0;padding:12px 0 6px;text-align:center}
 .a2-orb{width:118px;height:118px;margin:26px auto 18px;border-radius:50%;border:none;cursor:pointer;display:grid;place-items:center;position:relative;
@@ -423,11 +420,19 @@ input[type=file]{padding:8px}
 /* ---- a2: features always visible; real-tool deep links ---- */
 .a2-live { transition:opacity .6s ease, filter .6s ease; }
 .a2-locked { opacity:.38; filter:saturate(.55); pointer-events:none; }
+.a2-locked .a2-tools,.a2-locked .a2-caps{opacity:1;filter:none;pointer-events:auto}
+@media (max-height:720px){
+  .a2-orb{width:78px;height:78px;margin:12px auto 8px}
+  .a2-orb svg{width:34px;height:34px}
+  .a2-hero h1{font-size:clamp(1.3rem,2.7vw,1.75rem);margin-bottom:6px}
+  .a2-hero p{margin-bottom:10px;line-height:1.7}
+  .a2-hero{padding-top:4px}
+}
 .a2-caps { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
 .a2-caps a { display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:12px; border:1px solid rgba(184,166,243,.25); color:#cfc4f5; background:rgba(184,166,243,.07); font-size:.82rem; text-decoration:none; transition:all .2s; }
 .a2-caps a:hover { border-color:rgba(212,242,90,.5); color:#e6f2b0; transform:translateY(-1px); }
 .a2-tool { display:flex; align-items:stretch; gap:0; padding:0; }
-.a2-tool-main { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:11px 12px; background:none; border:none; cursor:pointer; text-align:right; color:inherit; font:inherit; }
+.a2-tool-main { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:11px 12px; background:none; border:none; cursor:pointer; text-align:start; color:inherit; font:inherit; }
 .a2-tool-ask { flex:0 0 34px; margin:8px 8px 8px 0; border-radius:10px; border:1px solid rgba(212,242,90,.3); background:rgba(212,242,90,.08); color:#d4f25a; cursor:pointer; font-size:.95rem; transition:all .2s; }
 .a2-tool-ask:hover { background:rgba(212,242,90,.2); transform:none; }
 
@@ -501,8 +506,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;bor
 .rv-stagger>*:nth-child(3){transition-delay:120ms}.rv-stagger>*:nth-child(4){transition-delay:180ms}
 .rv-stagger>*:nth-child(5){transition-delay:240ms}.rv-stagger>*:nth-child(6){transition-delay:300ms}
 /* --- ArtFlow ambient canvas --- */
-.artflow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;border-radius:inherit}
-.a2-hero{position:relative;overflow:hidden}
+.artflow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;border-radius:inherit;overflow:hidden}
+.a2-hero{position:relative;flex-shrink:0}
 .a2-hero>*:not(.artflow){position:relative;z-index:1}
 /* --- GenStudio (local WebGPU generation) --- */
 .gs{display:flex;flex-direction:column;gap:14px}
@@ -607,7 +612,8 @@ html[data-theme=dark] .btn.out{color:#fff;background:rgba(255,255,255,.12)}
 html[data-theme=dark] .btn.ghost{color:var(--ink)}
 html[data-theme=dark] .tabs button[aria-pressed=true]{background:var(--lime);color:#131318}
 html[data-theme=dark] .day[aria-pressed=true]{color:#131318}
-html[data-theme=dark] .card{box-shadow:0 10px 34px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.06)}
+html[data-theme=dark] .card{box-shadow:0 10px 34px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.05)}
+.authcard{box-shadow:0 18px 50px rgba(0,0,0,.35)!important}
 html[data-theme=dark] .item:hover{background:var(--glass)}
 html[data-theme=dark] .cmdk{background:rgba(4,4,8,.62)}
 html[data-theme=dark] .sel-pop{box-shadow:0 22px 60px rgba(0,0,0,.5)}
