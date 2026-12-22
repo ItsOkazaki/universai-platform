@@ -113,7 +113,7 @@ export default function RegistryPage() {
             <div className="item" key={x.id}>
               <span className={'badge ' + (x.status === 'verified' ? 'ok' : '')}>{x.status === 'verified' ? T.verified : T.pending}</span>
               <div style={{minWidth: 0}}>
-                <h3>{x.full_name || '—'} <small style={{opacity: .6, fontWeight: 400}}>· {typeLabel(x.person_type)}</small></h3>
+                <h2>{x.full_name || '—'} <small style={{opacity: .6, fontWeight: 400}}>· {typeLabel(x.person_type)}</small></h2>
                 <p>{[x.student_id, x.email].filter(Boolean).join(' · ') || '—'}</p>
               </div>
               <div className="act">
@@ -135,7 +135,7 @@ export default function RegistryPage() {
               <div className="item" key={p.id}>
                 <span className="badge">{typeLabel(p.role)}</span>
                 <div style={{minWidth: 0}}>
-                  <h3>{p.full_name || p.email}</h3>
+                  <h2>{p.full_name || p.email}</h2>
                   <p>{[p.email, p.student_id].filter(Boolean).join(' · ')}</p>
                 </div>
                 <div className="act">

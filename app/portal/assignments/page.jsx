@@ -166,7 +166,7 @@ export default function Assignments(){
       <div className='item' key={a.id}>
         <span className='ic'><Icon n="pen" s={16}/></span>
         <div>
-          <h3>{a.title}</h3>
+          <h2>{a.title}</h2>
           <p>{[a.subjects?.name,a.due_at&&t('due')+': '+fdate(a.due_at,lang)].filter(Boolean).join(' · ')}</p>
           {a.description&&<p>{a.description}</p>}
           {profile.role==='student'&&(openSub===a.id

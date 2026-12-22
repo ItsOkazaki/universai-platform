@@ -154,7 +154,7 @@ export default function FeedbackPage() {
             {mine.data.map(x => (
               <div className="item" key={x.id}>
                 <span className="badge ok">{x.rating} ★</span>
-                <div><h3>{x.message || '—'}</h3><p>{FEATURES[x.page]?.[0] || x.page || '—'} · {fdate(x.created_at, lang)}</p></div>
+                <div><h2>{x.message || '—'}</h2><p>{FEATURES[x.page]?.[0] || x.page || '—'} · {fdate(x.created_at, lang)}</p></div>
               </div>
             ))}
           </div>
@@ -179,7 +179,7 @@ export default function FeedbackPage() {
             {rows.map(x => (
               <div className="item" key={x.id}>
                 <span className="badge ok">{x.rating} ★</span>
-                <div><h3>{x.message || '—'}</h3>
+                <div><h2>{x.message || '—'}</h2>
                   <p>{[x.profiles?.full_name || x.profiles?.email, FEATURES[x.page]?.[0] || x.page, fdate(x.created_at, lang)].filter(Boolean).join(' · ')}</p></div>
                 <Only roles={['owner']}>
                   <div className="act"><button className="btn red sm" onClick={() => del(x.id)}>{t('delete')}</button></div>

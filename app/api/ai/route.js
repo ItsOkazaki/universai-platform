@@ -9,6 +9,23 @@ export const dynamic = "force-dynamic";
 import handler from "../../../lib/aiengine/chat";
 
 export async function POST(r) {
+  // Auth gate: only signed-in sessions may use the AI bridge (prevents open-proxy abuse).
+  const token = (r.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) {
+    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+  }
+  try {
+    const { createClient } = await import("@supabase/supabase-js");
+    const sb = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL || "https://zcebmvpgyqmotfijulgs.supabase.co",
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_AkQO0IG1APlNa8SUJafh5w_xpuRwNoR",
+      { auth: { persistSession: false, autoRefreshToken: false } }
+    );
+    const { data, error } = await sb.auth.getUser(token);
+    if (error || !data?.user) throw new Error("invalid token");
+  } catch {
+    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+  }
   let body;
   try {
     body = await r.json();

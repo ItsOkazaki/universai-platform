@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../lib/i18n";
+import { supabase } from "../lib/supabase";
 import UniVersLogo from "./UniVersLogo";
 import GenStudio from "./GenStudio";
 import Icon from "./Icon";
@@ -270,9 +271,10 @@ ${v.text.trim()}`);
 ];
 
 async function aiAskOnce(prompt, onDelta) {
+  const { data: sd } = await supabase.auth.getSession();
   const res = await fetch("/api/ai", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + (sd.session?.access_token || "") },
     body: JSON.stringify({ messages: [{ role: "user", content: prompt }] }),
   });
   if (!res.ok || !res.body) throw new Error("AI engine offline");

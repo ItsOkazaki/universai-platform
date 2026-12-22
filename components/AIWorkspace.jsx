@@ -8,6 +8,7 @@ const openTab = (url) => { try { const w = window.open(url, "_blank"); if (!w) l
 
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../lib/i18n";
+import { supabase } from "../lib/supabase";
 import UniVersLogo from "./UniVersLogo";
 import ArtFlow from "./ArtFlow";
 import Icon from "./Icon";
@@ -124,45 +125,48 @@ export default function AIWorkspace() {
     setBusy(true);
     scroll();
     let acc = "";
-    try {
-      const res = await fetch("/api/ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
-      });
-      if (!res.ok || !res.body) throw new Error("offline");
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        const lines = dec.decode(value, { stream: true }).split("\n").filter((l) => l.startsWith("data: "));
-        for (const l of lines) {
-          try {
-            const j = JSON.parse(l.slice(5));
-            if (j.error) {
-              acc += (acc ? "\n" : "") + "Error: " + String(j.error).slice(0, 220);
-              setMsgs([...next, { role: "assistant", content: acc }]);
-              break;
+    for (let attempt = 0; attempt < 3 && !acc; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 1400 * attempt));
+      let failed = false;
+      try {
+        const { data: sd } = await supabase.auth.getSession();
+        const res = await fetch("/api/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + (sd.session?.access_token || "") },
+          body: JSON.stringify({ messages: next }),
+        });
+        if (!res.ok || !res.body) failed = true;
+        else {
+          const reader = res.body.getReader();
+          const dec = new TextDecoder();
+          outer: for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            const lines = dec.decode(value, { stream: true }).split("\n").filter((l) => l.startsWith("data: "));
+            for (const l of lines) {
+              try {
+                const j = JSON.parse(l.slice(5));
+                if (j.error) { failed = true; break outer; }
+                if (j.type === "done") break outer;
+                if (j.delta) {
+                  acc += j.delta;
+                  setMsgs([...next, { role: "assistant", content: acc }]);
+                  scroll();
+                }
+              } catch {}
             }
-            if (j.type === "done") break;
-            if (j.delta) {
-              acc += j.delta;
-              setMsgs([...next, { role: "assistant", content: acc }]);
-              scroll();
-            }
-          } catch {}
+          }
         }
-      }
-    } catch {
-      acc = t("assist_err");
-      setMsgs([...next, { role: "assistant", content: acc }]);
-    } finally {
-      const final = [...next, { role: "assistant", content: acc || t("assist_err") }];
-      setMsgs(final);
-      setBusy(false);
-      saveConvos(convos, id, final);
+      } catch { failed = true; }
+      if (failed && acc) break;
+      if (failed) acc = "";
+      if (!failed && !acc) continue;
     }
+    if (!acc) acc = t("assist_err");
+    const final = [...next, { role: "assistant", content: acc }];
+    setMsgs(final);
+    setBusy(false);
+    saveConvos(convos, id, final);
   }
 
   if (!ready) return <div className="a2" />;
@@ -197,7 +201,6 @@ export default function AIWorkspace() {
           <span className="ai-dot a2-dot" aria-hidden="true" />
           <h2>{t("m_assistant")}</h2>
           <div className="a2-pow">
-            <button className="a2-open-tab" onClick={() => openTab("https://sa6i-ai.vercel.app")} title={t("ai_open_tab")} aria-label={t("ai_open_tab")}>↗ {t("ai_open_tab")}</button>
             <button className="a2-switch" onClick={togglePower} aria-label={t("ai_power_btn")} title={on ? t("ai_power_off") : t("ai_power_btn")}>
               <i>{on ? <Icon n="bolt" s={15} /> : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M12 3v8" /><path d="M6.8 6.8a7.5 7.5 0 1 0 10.4 0" /></svg>}</i>
             </button>
@@ -225,7 +228,7 @@ export default function AIWorkspace() {
                 </div>
 <section className="a2-tools">
                   <div className="a2-tools-t">
-                    <h3>{t("a2_tools")}</h3>
+                    <h2>{t("a2_tools")}</h2>
                     <small>{t("a2_tools_hint")}</small>
                   </div>
                   <div className="a2-grid">

@@ -7,6 +7,7 @@ import { useRef, useState, useEffect } from "react";
 import Icon from './Icon';
 import { createPortal } from "react-dom";
 import { useI18n } from "../lib/i18n";
+import { supabase } from "../lib/supabase";
 import UniVersLogo from "./UniVersLogo";
 
 export default function AssistantWidget() {
@@ -32,9 +33,10 @@ export default function AssistantWidget() {
     setMsgs([...next, { role: "assistant", content: "" }]);
     setBusy(true);
     try {
+      const { data: sd } = await supabase.auth.getSession();
       const res = await fetch("/api/ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + (sd.session?.access_token || "") },
         body: JSON.stringify({ messages: next }),
       });
       if (!res.ok || !res.body) throw new Error("offline");
