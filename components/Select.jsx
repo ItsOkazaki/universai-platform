@@ -50,7 +50,7 @@ export default function Select({value, onChange, children, className = '', ...re
         <span className="sel-v">{cur ? cur.l : ''}</span>
         <Icon n="chevron" s={15} className={'sel-c' + (open ? ' up' : '')} />
       </button>
-      <div className={'sel-pop' + (open ? ' on' : '')} role="listbox" aria-hidden={!open}>
+      <div className={'sel-pop' + (open ? ' on' : '')} role="listbox" aria-hidden={!open} inert={!open}>
         {opts.map((o, i) => (
           <button key={o.v + i} type="button" role="option" aria-selected={String(o.v) === String(value)}
             className={'sel-o' + (String(o.v) === String(value) ? ' on' : '') + (i === hi ? ' hi' : '')}

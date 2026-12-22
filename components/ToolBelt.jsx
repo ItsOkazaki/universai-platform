@@ -12,7 +12,7 @@ import GenStudio from "./GenStudio";
 import Icon from "./Icon";
 import {
   b64encodeText, b64decodeText, buildPlainTalk, buildScript, computeFit,
-  downloadBlob, fitHtml, fitText, judgeText, qrMatrix, qrToCanvas, sha,
+  downloadBlob, fitHtml, fitText, judgeText, mdHtml, qrMatrix, qrToCanvas, reportHtml, sha,
 } from "../lib/toolkit";
 
 export const TOOLS = [
@@ -48,7 +48,7 @@ export const TOOLS = [
         const sort = (x) => Array.isArray(x) ? x.map(sort) : (x && typeof x === "object" ? Object.keys(x).sort().reduce((a, k) => (a[k] = sort(x[k]), a), {}) : x);
         o = sort(o);
       }
-      return { title: "Result", text: JSON.stringify(o, null, v.mode === "min" ? 0 : 2), copy: true };
+      return { title: "Result", text: JSON.stringify(o, null, v.mode === "min" ? 0 : 2), copy: true, code: true };
     },
   },
   {
@@ -57,7 +57,7 @@ export const TOOLS = [
     run: (v) => {
       const re = new RegExp(v.pattern, v.flags || "g");
       const all = v.text.match(re) || [];
-      return { title: all.length + " match(es)", text: all.length ? all.map((x, i) => (i + 1) + ". " + x).join("\n") : "No matches." };
+      return { title: all.length + " match(es)", text: all.length ? all.map((x, i) => (i + 1) + ". " + x).join("\n") : "No matches.", code: true };
     },
   },
   {
@@ -69,9 +69,9 @@ export const TOOLS = [
     id: "hash", name: "Hash & base64", sub: "SHA-256, SHA-1, base64", ico: '<path d="M9 4 7 20M17 4l-2 16M5 9h14M4 15h14"/>',
     fields: [{ k: "text", type: "textarea", label: "Text", ph: "Type anything" }, { k: "algo", type: "select", label: "Algorithm", opts: [["sha256", "SHA-256"], ["sha1", "SHA-1"], ["b64", "Base64 encode"], ["b64d", "Base64 decode"]] }],
     run: async (v) => {
-      if (v.algo === "b64") return { title: "Base64", text: b64encodeText(v.text) };
-      if (v.algo === "b64d") return { title: "Decoded", text: b64decodeText(v.text) };
-      return { title: v.algo.toUpperCase(), text: await sha(v.algo === "sha1" ? "SHA-1" : "SHA-256", v.text) };
+      if (v.algo === "b64") return { title: "Base64", text: b64encodeText(v.text), copy: true, code: true };
+      if (v.algo === "b64d") return { title: "Decoded", text: b64decodeText(v.text), copy: true, code: true };
+      return { title: v.algo.toUpperCase(), text: await sha(v.algo === "sha1" ? "SHA-1" : "SHA-256", v.text), copy: true, code: true };
     },
   },
   {
@@ -80,7 +80,7 @@ export const TOOLS = [
     run: async (v) => {
       if (!v.file) throw new Error("Choose an image first.");
       const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(v.file); });
-      return { title: "Data URI (" + Math.round(b64.length / 1024) + " KB)", text: b64, copy: true };
+      return { title: "Data URI (" + Math.round(b64.length / 1024) + " KB)", text: b64, copy: true, code: true };
     },
   },
   {
@@ -187,7 +187,7 @@ export const TOOLS = [
       if (cell || row.length) { row.push(cell); rows.push(row); }
       const head = rows.shift() || [];
       const out = rows.filter(r => r.some(c => c !== "")).map(r => head.reduce((a, h, i) => (a[h] = r[i] === undefined ? "" : r[i], a), {}));
-      return { title: out.length + " record(s)", text: JSON.stringify(out, null, 2), copy: true };
+      return { title: out.length + " record(s)", text: JSON.stringify(out, null, 2), copy: true, code: true };
     },
   },
   {
@@ -197,10 +197,10 @@ export const TOOLS = [
       const t = v.text;
       if (v.op === "count") {
         const words = t.trim() ? t.trim().split(/\s+/).length : 0;
-        return { title: "Counts", text: "Words: " + words + "\nCharacters: " + t.length + "\nLines: " + (t ? t.split("\n").length : 0) };
+        return { title: "Counts", text: "Words: " + words + "\nCharacters: " + t.length + "\nLines: " + (t ? t.split("\n").length : 0), copy: true };
       }
       const map = { upper: t.toUpperCase(), lower: t.toLowerCase(), title: t.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase()), slug: t.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), rev: [...t].reverse().join("") };
-      return { title: "Result", text: map[v.op], copy: true };
+      return { title: "Result", text: map[v.op], copy: true, code: true };
     },
   },
   {
@@ -437,7 +437,9 @@ export default function ToolBelt() {
         <h1>{t("tb_title")}</h1>
         <p className="tb-sub">{t("tb_sub")}</p>
         <div className="tb-acts">
+          <a className="tb-btn lime" href="/portal">◂ {t("nav_dashboard")}</a>
           <a className="tb-btn ghost" href="/ai">◂ {t("m_assistant")}</a>
+          <a className="tb-btn ghost" href="/adaptive">◂ {t("nav_adaptive")}</a>
           <button className="tb-btn" onClick={() => window.open("/ai", "_blank")}>↗ {t("ai_open_tab")}</button>
         </div>
       </header>
@@ -476,9 +478,9 @@ export default function ToolBelt() {
         <section className="tb-panel">
           <h2><Icon n="film" s={19} /> {t("tb_studio_vid")}</h2>
           <div className="tb-row">
-            <button className="tb-btn" onClick={() => startRec("cam")} disabled={recState === "rec"}>● {t("tb_cam")}</button>
-            <button className="tb-btn" onClick={() => startRec("screen")} disabled={recState === "rec"}>▣ {t("tb_screen")}</button>
-            {recState === "rec" && <button className="tb-btn danger" onClick={stopRec}>■ {t("tb_stop")}</button>}
+            <button className="tb-btn" onClick={() => startRec("cam")} disabled={recState === "rec"}><Icon n="camera" s={14} /> {t("tb_cam")}</button>
+            <button className="tb-btn" onClick={() => startRec("screen")} disabled={recState === "rec"}><Icon n="screen" s={14} /> {t("tb_screen")}</button>
+            {recState === "rec" && <button className="tb-btn danger" onClick={stopRec}><Icon n="stop" s={14} /> {t("tb_stop")}</button>}
             {recState === "done" && vidUrl && <a className="tb-btn lime" href={vidUrl} download="universai-recording.webm">↓ {t("tb_download")}</a>}
           </div>
           {vidErr && <div className="tb-err">{vidErr}</div>}
@@ -519,10 +521,12 @@ export default function ToolBelt() {
                 <div className="tb-out">
                   <div className="tb-out-t">{out.title}{out.note ? <small> · {out.note}</small> : null}</div>
                   {out.html && <div className="tb-fit" dangerouslySetInnerHTML={{ __html: out.html }} />}
-                  {out.text && <pre dir="ltr" style={{textAlign:"left"}}>{out.text}</pre>}
+                  {out.text && !out.html && (out.code
+                    ? <pre dir="ltr" style={{ textAlign: "left" }}>{out.text}</pre>
+                    : <div className="tb-rich" dir="auto" dangerouslySetInnerHTML={{ __html: out.text.trim().startsWith("#") || out.text.includes("\n## ") ? mdHtml(out.text) : reportHtml(out.text) }} />)}
                   {out.canvas && <img className="tb-qr" src={out.canvas.toDataURL("image/png")} alt="QR" />}
                   <div className="tb-row">
-                    {out.copy && <button className="tb-btn" onClick={copyOut}>{copied ? "✓ " + t("tb_copied") : "⧉ " + t("tb_copy")}</button>}
+                    {out.copy && <button className="tb-btn" onClick={copyOut}>{copied ? <><Icon n="check" s={14} /> {t("tb_copied")}</> : <><Icon n="copy" s={14} /> {t("tb_copy")}</>}</button>}
                     {out.file && <button className="tb-btn lime" onClick={() => downloadBlob(out.file, out.name || "result.bin")}>↓ {t("tb_download")}</button>}
                     {out.canvas && <button className="tb-btn lime" onClick={() => out.canvas.toBlob((b) => b && downloadBlob(b, out.name || "qr.png"))}>↓ {t("tb_download")}</button>}
                   </div>

@@ -3,7 +3,7 @@ import {useState,Fragment} from 'react';
 import {supabase} from '../../../lib/supabase';
 import {useAuth,useAsync,useToast,q} from '../../../lib/core';
 import {useI18n} from '../../../lib/i18n';
-import {Loading,Empty,Head,Only} from '../../../components/ui';
+import {Loading,Empty,Head} from '../../../components/ui';
 import Icon from '../../../components/Icon';
 import Select from '../../../components/Select';
 
@@ -15,6 +15,7 @@ const TX = {
     addStop: 'إضافة محطة', stop: 'المحطة', morning: 'الصباح', evening: 'المساء', seq: 'الترتيب',
     route: 'المسار', morningRun: 'الذهاب', eveningRun: 'العودة', seats: 'مقعد',
     added: 'تمت الإضافة', del: 'حذف', none: 'لا توجد حافلات بعد', schedule: 'جدول المواعيد', outRun: 'الذهاب', backRun: 'العودة', addTime: 'إضافة موعد', timeOut: 'وقت الذهاب', timeBack: 'وقت العودة', timesNone: 'لا توجد أوقات بعد', timeReq: 'وقت الذهاب مطلوب', stopReq: 'اسم المحطة مطلوب',
+    estBack: 'العودة المتوقعة', departures: 'مواعيد الانطلاق', delTime: 'حذف الموعد',
   },
   en: {
     title: 'Buses',
@@ -23,6 +24,7 @@ const TX = {
     addStop: 'Add stop', stop: 'Stop', morning: 'Morning', evening: 'Evening', seq: 'Order',
     route: 'Route', morningRun: 'Outbound', eveningRun: 'Return', seats: 'seats',
     added: 'Added', del: 'Delete', none: 'No buses yet', schedule: 'Timetable', outRun: 'Outbound', backRun: 'Return', addTime: 'Add time', timeOut: 'Departure', timeBack: 'Return time', timesNone: 'No times yet', timeReq: 'Departure time is required', stopReq: 'Stop name is required',
+    estBack: 'Estimated back', departures: 'Departures', delTime: 'Delete time',
   },
   fr: {
     title: 'Bus',
@@ -31,7 +33,23 @@ const TX = {
     addStop: 'Ajouter un arrêt', stop: 'Arrêt', morning: 'Matin', evening: 'Soir', seq: 'Ordre',
     route: 'Ligne', morningRun: 'Aller', eveningRun: 'Retour', seats: 'places',
     added: 'Ajouté', del: 'Supprimer', none: 'Aucun bus', schedule: 'Horaires', outRun: 'Aller', backRun: 'Retour', addTime: 'Ajouter un horaire', timeOut: "Heure d'aller", timeBack: "Heure de retour", timesNone: 'Aucun horaire', timeReq: "L'heure d'aller est requise", stopReq: 'Nom d’arrêt requis',
+    estBack: 'Retour estimé', departures: 'Départs', delTime: 'Supprimer l’horaire',
   },
+};
+
+// --- schedule rendering: morning/evening leg bullets (stop → stop) + estimated back ---
+const legsOf = (stops, k) => {
+  const out = [];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i][k], b = stops[i + 1][k];
+    if (a && b) out.push([String(a).slice(0, 5), String(b).slice(0, 5)]);
+  }
+  return out;
+};
+const fmtBacks = (times) => {
+  const b = [...new Set(times.map(x => x.t_back ? String(x.t_back).slice(0, 5) : null).filter(Boolean))];
+  if (!b.length) return null;
+  return b.length <= 3 ? b.join(' · ') : b[0] + ' – ' + b[b.length - 1];
 };
 
 export default function BusesPage() {
@@ -100,7 +118,7 @@ export default function BusesPage() {
     <>
       <Head title={T.title} sub={T.sub} />
 
-      <Only roles={['admin', 'owner']}>
+      {staff && <>
         <div className="grid" style={{marginBottom: 12}}>
           <form className="card form" onSubmit={addBus}>
             <div className="ct"><span className="ic"><Icon n="bus" s={16} /></span>{T.addBus}</div>
@@ -134,7 +152,7 @@ export default function BusesPage() {
             <div className="full"><button className="btn lime sm" disabled={busy}><Icon n="plus" s={15} /> {T.addTime}</button></div>
           </form>
         </div>
-      </Only>
+      </>}
 
       {!d.data?.length ? <Empty title={T.none} /> : (
         <div className="grid">
@@ -167,18 +185,51 @@ export default function BusesPage() {
                 ))}
               </div>
               <div className="bus-sched">
-                <div className="bs-head"><Icon n="clock" s={14} /><b>{T.schedule}</b></div>
-                {(bus.bus_times || []).length === 0 ? <p className="bs-none">{T.timesNone}</p> : (
-                  <div className="bs-rows">
-                    {(bus.bus_times || []).slice().sort((a, b2) => String(a.t_out).localeCompare(String(b2.t_out))).map(tt => (
-                      <div key={tt.id} className="bs-row" title={staff ? T.del : undefined} onClick={staff ? () => delTime(tt.id) : undefined}>
-                        <span className="bs-out">{String(tt.t_out).slice(0, 5)}</span>
-                        <span className="bs-arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
-                        <span className="bs-back">{tt.t_back ? String(tt.t_back).slice(0, 5) : '—'}</span>
+                {(() => {
+                  const sts = (bus.bus_stops || []).slice().sort((a, b2) => a.seq - b2.seq);
+                  const mLegs = legsOf(sts, 't_morning');
+                  const eLegs = legsOf(sts, 't_evening');
+                  const times = (bus.bus_times || []).slice().sort((a, b2) => String(a.t_out).localeCompare(String(b2.t_out)));
+                  const back = fmtBacks(times);
+                  const lastEv = sts.length && sts[sts.length - 1].t_evening ? String(sts[sts.length - 1].t_evening).slice(0, 5) : null;
+                  const eBack = lastEv || back;
+                  const outs = [...new Set(times.map(x => String(x.t_out).slice(0, 5)))];
+                  return (
+                    <>
+                      <div className="bs-periods">
+                        <div className="bs-period">
+                          <div className="bs-head am"><span className="bs-sun" aria-hidden="true">☀</span><b>{T.morning}</b></div>
+                          {mLegs.length ? (
+                            <ul className="bs-legs">{mLegs.map(([a, b2], i) => (
+                              <li key={i}><span>{a}</span><i aria-hidden="true">→</i><span>{b2}</span></li>
+                            ))}</ul>
+                          ) : <p className="bs-none">{T.timesNone}</p>}
+                          {back && <div className="bs-back"><span aria-hidden="true">↩</span> {T.estBack}: <b>{back}</b></div>}
+                        </div>
+                        <div className="bs-period">
+                          <div className="bs-head eve"><span className="bs-moon" aria-hidden="true">☾</span><b>{T.evening}</b></div>
+                          {eLegs.length ? (
+                            <ul className="bs-legs">{eLegs.map(([a, b2], i) => (
+                              <li key={i}><span>{a}</span><i aria-hidden="true">→</i><span>{b2}</span></li>
+                            ))}</ul>
+                          ) : <p className="bs-none">{T.timesNone}</p>}
+                          {eBack && <div className="bs-back"><span aria-hidden="true">↩</span> {T.estBack}: <b>{eBack}</b></div>}
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                )}
+                      {outs.length > 0 && (
+                        <div className="bs-outs">
+                          <span className="bs-outs-t">{T.departures}</span>
+                          {outs.map(o => (
+                            <span className="bs-chip" key={o} title={staff ? T.delTime : undefined}
+                              onClick={staff ? () => { const row = times.find(x => String(x.t_out).slice(0, 5) === o); if (row) delTime(row.id); } : undefined}>
+                              {o}{staff && <i aria-hidden="true">✕</i>}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           ))}

@@ -245,7 +245,7 @@ export default function AIWorkspace() {
                           const p = t("a2_tool_ask") + " \u201C" + tl.name + "\u201D";
                           setQ(p);
                           setTimeout(() => taRef.current && taRef.current.focus(), 40);
-                        }}>✦</button>
+                        }}>{t("ask_short")}</button>
                       </div>
                     ))}
                   </div>

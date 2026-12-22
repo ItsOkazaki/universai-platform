@@ -8,6 +8,7 @@ import Icon from '../../../components/Icon';
 import {analyzeText,extractFileText} from '../../../lib/aiDetect';
 import {addSub,listSubs} from '../../../lib/submissions';
 import Select from '../../../components/Select';
+import Preview from '../../../components/Preview';
 
 function AiBadge({score,verdict,t}){
   const cls=verdict==='ai'?'no':verdict==='mixed'?'':'ok';
@@ -97,9 +98,12 @@ export default function Assignments(){
   const [subs,setSubs]=useState([]);
   const [subTick,setSubTick]=useState(0);
   const [openSub,setOpenSub]=useState(null);
+  const [pv,setPv]=useState(null);
+  const [f,setF]=useState({subject:'',q:''});
+  useEffect(()=>{const u=new URLSearchParams(window.location.search);const s=u.get('subject');const y=u.get('q');setF(x=>({...x,subject:s||x.subject,q:y||x.q}))},[]);
   const d=useAsync(async()=>{
     const [a,subjects]=await Promise.all([
-      q(supabase.from('assignments').select('id,title,description,due_at,file_path,teacher_id,subjects(name)').order('created_at',{ascending:false})),
+      q(supabase.from('assignments').select('id,title,description,due_at,file_path,teacher_id,subject_id,subjects(name)').order('created_at',{ascending:false})),
       q(supabase.from('subjects').select('id,name').order('name')),
     ]);
     return {a,subjects};
@@ -132,8 +136,11 @@ export default function Assignments(){
   if(d.loading&&!d.data)return <Loading/>;
   if(d.error)return <Empty title={t('failed')} text={d.error.message}/>;
 
+  const rows=d.data.a.filter(a=>(!f.subject||a.subject_id===f.subject)&&a.title.toLowerCase().includes(f.q.toLowerCase()));
+
   return <>
     <Head title={t('nav_assignments')}/>
+    {(f.subject||f.q)&&<div className='filter-chip'>{[d.data.subjects.find(s=>s.id===f.subject)?.name,f.q].filter(Boolean).join(' · ')} <button onClick={()=>setF({subject:'',q:''})} aria-label={t('cancel')}>✕</button></div>}
     {staff&&flagged.length>0&&<div className='card sub-banner'>
       <b><Icon n="alert" s={13} className="icn-i"/> {t('det_flagged')} — {flagged.length}</b>
       {flagged.slice(0,4).map(s=><div key={s.id} className='sub-banner-row'>
@@ -162,7 +169,7 @@ export default function Assignments(){
       </label>
       <button className='btn lime' disabled={busy}>{busy?t('uploading'):t('publish')}</button>
     </form>}
-    {!d.data.a.length?<Empty title={t('nothing')}/>:<div className='list'>{d.data.a.map(a=>
+    {!rows.length?<Empty title={t('nothing')}/>:<div className='list'>{rows.map(a=>
       <div className='item' key={a.id}>
         <span className='ic'><Icon n="pen" s={16}/></span>
         <div>
@@ -175,10 +182,11 @@ export default function Assignments(){
           {staff&&<SubList assignment={a} t={t} toast={toast} refreshKey={subTick}/>}
         </div>
         <div className='act'>
+          {a.file_path&&<button className='btn lime sm' onClick={()=>setPv({bucket:'assignments',path:a.file_path,mime:null,title:a.title})}>{t('preview')}</button>}
           {a.file_path&&<button className='btn sm' onClick={()=>downloadFile('assignments',a.file_path).catch(x=>toast(x.message))}>{t('download')}</button>}
           {(a.teacher_id===profile.id||adm)&&<button className='btn red sm' onClick={()=>del(a.id)}>{t('delete')}</button>}
         </div>
       </div>
     )}</div>}
-  </>;
+    {pv&&<Preview {...pv} onClose={()=>setPv(null)}/>}</>;
 }

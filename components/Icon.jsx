@@ -55,6 +55,11 @@ export const PATHS = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 15 0 0 1 0 18M12 3a14 15 0 0 0 0 18',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 3',
   dot: 'M12 12h.01',
+  battery: 'M3 8h15v8H3zM18 10.5h2.5v3H18M6.5 10.5v3M10 10.5v3M13.5 10.5v3',
+  gpu: 'M3 6h18v12H3zM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M7 18v2M17 18v2',
+  arrow_up: 'M12 19V5M6 11l6-6 6 6',
+  arrow_down: 'M12 5v14M6 13l6 6 6-6',
+  copy: 'M9 9h11v11H9zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
 };
 
 export default function Icon({ n, s = 18, className = '', ...rest }) {

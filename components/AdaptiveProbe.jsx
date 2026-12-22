@@ -1,12 +1,13 @@
 "use client";
 
 // Adaptive Computing Framework — module 3. Measures the device (CPU, memory,
-// graphics) in the browser and reports which AI model sizes it can run
-// locally (4-bit quantised models, from Tiny to Ultra). Estimates only;
-// nothing leaves the device.
+// graphics, battery, browser) in the browser and reports which AI model
+// sizes it can run locally (4-bit quantised models, from Tiny to Ultra).
+// Estimates only; nothing leaves the device.
 
 import { useState } from "react";
 import { useI18n } from "../lib/i18n";
+import Icon from "./Icon";
 
 const TIERS = [
   { name: "Tiny · ~0.5B",  need: 1,  models: "Qwen3-0.6B · Llama 3.2 1B · SmolLM2",     useKey: "use0" },
@@ -18,24 +19,73 @@ const TIERS = [
   { name: "Ultra · ~70B",  need: 48, models: "Llama 3.1 70B · Qwen2.5-72B",              useKey: "use6" },
 ];
 
-// Turn raw WebGL renderer strings (ANGLE wrappers, API suffixes) into the
-// actual graphics chip name when possible.
+/* ---------- GPU name: turn raw WebGL strings into the real chip name ---------- */
 function prettyGpu(s) {
   if (!s) return s;
-  let g = String(s).replace(/^ANGLE\s*\(/i, "").replace(/\)$/, "");
-  const parts = g.split(",");
-  const pick =
-    parts.find((p) =>
-      /Graphics|GPU|Radeon|GeForce|Adreno|Mali|Arc|SwiftShader|llvmpipe|Apple|NVIDIA|Intel|AMD|Qualcomm/i.test(p) &&
-      !/^\s*(Direct3D|OpenGL|Vulkan|Metal|D3D)/i.test(p)
-    ) || parts.slice(1).join(",") || g;
-  g = pick
+  let g = String(s);
+  // ANGLE (vendor, device …, api) → take the device segment
+  const angle = g.match(/^ANGLE\s*\((.*)\)$/i);
+  if (angle) {
+    const parts = angle[1].split(",");
+    g = parts.find((p) => /Graphics|GPU|Radeon|GeForce|Adreno|Mali|Arc|SwiftShader|llvmpipe|Apple|NVIDIA|Intel|AMD|Qualcomm|PowerVR|Xe/i.test(p) && !/^\s*(Direct3D|OpenGL|Vulkan|Metal|D3D)/i.test(p)) || parts[1] || parts[0] || g;
+  }
+  g = g
     .replace(/\(0x[0-9A-Fa-f]+\)/g, "")
     .replace(/\bDirect3D.*$/i, "")
-    .replace(/\b(OpenGL|Vulkan|Metal|D3D)\b.*$/i, "")
+    .replace(/\b(OpenGL|Vulkan|Metal|D3D11|D3D12|EGL)\b.*$/i, "")
+    .replace(/\/(PCIe|SSE2?|AVX2?|PCI\/AGP).*$/i, "")
+    .replace(/\((?:TM|R)\)/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  // "Intel(R) HD Graphics 4400" → "Intel HD Graphics 4400"
+  g = g.replace(/\b(R|TM)\b(?=\s)/g, "").replace(/\s+/g, " ").trim();
   return g || s;
+}
+
+/* ---------- VRAM: known discrete GPUs, shared for integrated ---------- */
+function vramOf(name) {
+  const n = String(name || "");
+  if (/SwiftShader|llvmpipe|Software/i.test(n)) return { v: "0 GB", est: true };
+  const table = [
+    [/RTX\s*4090/i, 24], [/RTX\s*4080/i, 16], [/RTX\s*4070\s*Ti/i, 12], [/RTX\s*4070/i, 12],
+    [/RTX\s*4060\s*Ti/i, 8], [/RTX\s*4060/i, 8], [/RTX\s*4050/i, 6],
+    [/RTX\s*3090/i, 24], [/RTX\s*3080/i, 10], [/RTX\s*3070/i, 8], [/RTX\s*3060/i, 12], [/RTX\s*3050/i, 8],
+    [/RTX\s*2080/i, 8], [/RTX\s*2070/i, 8], [/RTX\s*2060/i, 6],
+    [/GTX\s*1660/i, 6], [/GTX\s*1650/i, 4], [/GTX\s*1080/i, 8], [/GTX\s*1070/i, 8],
+    [/GTX\s*1060/i, 6], [/GTX\s*1050\s*Ti/i, 4], [/GTX\s*1050/i, 2], [/GTX\s*970/i, 4], [/GTX\s*960/i, 2],
+    [/Titan/i, 24],
+    [/RX\s*7900\s*XTX/i, 24], [/RX\s*7900\s*XT/i, 20], [/RX\s*7800\s*XT/i, 16], [/RX\s*7700\s*XT/i, 12], [/RX\s*7600/i, 8],
+    [/RX\s*6950/i, 16], [/RX\s*6900/i, 16], [/RX\s*6800/i, 16], [/RX\s*6700\s*XT/i, 12], [/RX\s*6600/i, 8],
+    [/RX\s*6500/i, 4], [/RX\s*580/i, 8], [/RX\s*570/i, 8], [/RX\s*560/i, 4], [/RX\s*5500/i, 8], [/RX\s*5300/i, 4],
+    [/Arc\s*A770/i, 16], [/Arc\s*A750/i, 8], [/Arc\s*A580/i, 8], [/Arc\s*A380/i, 6],
+  ];
+  for (const [re, gb] of table) if (re.test(n)) return { v: gb + " GB", est: false };
+  if (/Intel|HD\s*Graphics|UHD|Iris|Radeon\s*Vega|Radeon\s*Graphics|Apple|Mali|Adreno|PowerVR|Xe\s*Graphics/i.test(n))
+    return { v: "Shared", est: true };
+  return { v: "?", est: true };
+}
+
+function browserInfo() {
+  const ua = navigator.userAgent;
+  let b = "Unknown";
+  if (/Edg\//.test(ua)) b = "Edge " + ((ua.match(/Edg\/(\d+)/) || [])[1] || "");
+  else if (/OPR\//.test(ua)) b = "Opera " + ((ua.match(/OPR\/(\d+)/) || [])[1] || "");
+  else if (/Firefox\//.test(ua)) b = "Firefox " + ((ua.match(/Firefox\/(\d+)/) || [])[1] || "");
+  else if (/Chrome\//.test(ua)) b = "Chrome " + ((ua.match(/Chrome\/(\d+)/) || [])[1] || "");
+  else if (/Safari\//.test(ua)) b = "Safari " + ((ua.match(/Version\/(\d+)/) || [])[1] || "");
+  return b;
+}
+
+function Section({ ic, title, children, tone }) {
+  return (
+    <section className={"ap-card" + (tone ? " " + tone : "")}>
+      <h3><span className="ap-ic" aria-hidden="true"><Icon n={ic} s={15} /></span>{title}</h3>
+      <div className="ap-body">{children}</div>
+    </section>
+  );
+}
+function Row({ k, v, warn }) {
+  return <div className={"ap-row" + (warn ? " warn" : "")}><span>{k}</span><b>{v}</b></div>;
 }
 
 export default function AdaptiveProbe() {
@@ -48,12 +98,13 @@ export default function AdaptiveProbe() {
     const cores = navigator.hardwareConcurrency || null;
     const ram = navigator.deviceMemory || null;
 
-    let gpu = null, webgpu = false;
+    let gpu = null, webgpu = false, software = false;
     try {
       const c = document.createElement("canvas");
       const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
       const ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
       gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl ? "WebGL" : null);
+      software = /SwiftShader|llvmpipe|Software/i.test(String(gpu || ""));
     } catch {}
     try { webgpu = !!navigator.gpu; } catch {}
 
@@ -63,16 +114,34 @@ export default function AdaptiveProbe() {
       if (est && est.quota) storage = Math.round(est.quota / 1e9) + " GB";
     } catch {}
 
-    // Conservative fallback when the browser withholds memory info.
+    // Battery (Chromium only — others hide it on purpose)
+    let bat = null;
+    try {
+      if (navigator.getBattery) {
+        const b = await navigator.getBattery();
+        bat = { level: Math.round(b.level * 100), charging: b.charging };
+        b.addEventListener?.("levelchange", () => setD((x) => x && { ...x, bat: { ...x.bat, level: Math.round(b.level * 100) } }));
+      }
+    } catch {}
+
+    const gpuName = prettyGpu(gpu) || t("no");
+    const vram = vramOf(gpuName);
     const ramUsed = ram || (cores && cores >= 8 ? 8 : 4);
-    const webgpuBoost = webgpu ? 1 : 0;
+    const webgpuBoost = webgpu && !software ? 1 : 0;
 
     setD({
       cores: cores ? String(cores) : t("no"),
       ram: ram ? ram + " GiB" : ramUsed + " GiB*",
-      gpu: prettyGpu(gpu) || t("no"),
+      gpu: gpuName,
+      vram: vram.v,
+      vramEst: vram.est,
+      software,
       webgpu: webgpu ? t("yes") : t("no"),
       storage: storage || t("no"),
+      browser: browserInfo(),
+      secure: typeof window !== "undefined" ? window.isSecureContext : null,
+      memHidden: !ram,
+      bat,
       ramUsed,
       webgpuBoost,
     });
@@ -101,44 +170,86 @@ export default function AdaptiveProbe() {
       {d && (
         <>
           <h2 className="adv-h">{t("adv_stats_h")}</h2>
-          <div className="uv-grid4">
-            <div className="uv-stat"><div className="k">{t("d_cpu")}</div><div className="v">{d.cores}</div></div>
-            <div className="uv-stat"><div className="k">{t("d_ram")}</div><div className="v">{d.ram}</div></div>
-            <div className="uv-stat"><div className="k">{t("d_webgpu")}</div><div className="v">{d.webgpu}</div></div>
-            <div className="uv-stat"><div className="k">{t("d_store")}</div><div className="v">{d.storage}</div></div>
-            <div className="uv-stat" style={{ gridColumn: "1 / -1" }}><div className="k">{t("d_gpu")}</div><div className="v" style={{ fontSize: ".86rem" }}>{d.gpu}</div></div>
+          <div className="ap-grid">
+            <Section ic="cpu" title={t("ap_device")}>
+              <Row k={t("d_cpu")} v={d.cores + " " + t("ap_cores")} />
+              <Row k={t("d_ram")} v={d.ram} warn={d.memHidden} />
+              <Row k={t("d_store")} v={d.storage} />
+            </Section>
+
+            <Section ic="gpu" title={t("ap_graphics")} tone="gpu">
+              <div className="ap-gpu">
+                <b>{d.gpu}</b>
+                <span className={"ap-vram" + (d.vramEst ? " est" : "")}>
+                  {t("ap_vram")}: {d.vram}{d.vramEst ? "*" : ""}
+                </span>
+              </div>
+              <Row k={t("d_webgpu")} v={d.webgpu} warn={d.software} />
+              {d.software && <p className="ap-warn"><Icon n="alert" s={13} className="icn-i" /> {t("ap_sw_render")}</p>}
+            </Section>
+
+            <Section ic="battery" title={t("ap_battery")}>
+              {d.bat ? (
+                <>
+                  <div className="ap-bat">
+                    <div className="ap-bat-bar"><i style={{ width: d.bat.level + "%" }} data-low={d.bat.level <= 20} /></div>
+                    <b>{d.bat.level}%</b>
+                    <span className={"ap-pill " + (d.bat.charging ? "ok" : "")}>
+                      {d.bat.charging ? t("ap_plugged") : t("ap_on_bat")}
+                    </span>
+                  </div>
+                  <ul className="ap-tips">
+                    <li>{d.bat.charging ? t("ap_tip_ac") : t("ap_tip_bat")}</li>
+                    <li>{t("ap_tip_saver")}</li>
+                  </ul>
+                </>
+              ) : (
+                <p className="ap-muted">{t("ap_no_bat")}</p>
+              )}
+            </Section>
+
+            <Section ic="globe" title={t("ap_browser")}>
+              <Row k={t("ap_browser")} v={d.browser} />
+              <Row k={t("ap_hw_accel")} v={d.software ? t("ap_off") : t("ap_on")} warn={d.software} />
+              <Row k={t("ap_secure")} v={d.secure ? t("yes") : t("no")} />
+              <Row k={t("d_webgpu")} v={d.webgpu} />
+              {d.memHidden && <p className="ap-warn"><Icon n="alert" s={13} className="icn-i" /> {t("ap_mem_hidden")}</p>}
+            </Section>
           </div>
 
-          <table className="uv-table">
-            <thead>
-              <tr>
-                <th>{t("fit_tier")}</th>
-                <th>{t("fit_need")}</th>
-                <th>{t("fit_use")}</th>
-                <th>{t("fit_models")}</th>
-                <th>{t("fit_verdict")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {TIERS.map((ti) => {
-                const v = verdict(ti.need);
-                const isBest = best && ti.name === best.name;
-                return (
-                  <tr key={ti.name} className={isBest ? "best-row" : ""}>
-                    <td><b>{ti.name}</b></td>
-                    <td>{ti.need} GiB</td>
-                    <td className="adv-use">{t(ti.useKey)}</td>
-                    <td className="adv-models">{ti.models}</td>
-                    <td>
-                      <span className={"uv-pill " + (isBest ? "best" : v)}>
-                        {isBest ? t("fit_best_p") : v === "ok" ? t("fit_ok") : v === "mid" ? t("fit_mid") : t("fit_heavy")}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <h2 className="adv-h">{t("fit_h")}</h2>
+          <div className="ap-tblwrap">
+            <table className="uv-table ap-tbl">
+              <thead>
+                <tr>
+                  <th>{t("fit_tier")}</th>
+                  <th>{t("fit_need")}</th>
+                  <th>{t("fit_use")}</th>
+                  <th>{t("fit_models")}</th>
+                  <th>{t("fit_verdict")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TIERS.map((ti) => {
+                  const v = verdict(ti.need);
+                  const isBest = best && ti.name === best.name;
+                  return (
+                    <tr key={ti.name} className={isBest ? "best-row" : ""}>
+                      <td><b>{ti.name}</b></td>
+                      <td>{ti.need} GiB</td>
+                      <td className="adv-use">{t(ti.useKey)}</td>
+                      <td className="adv-models">{ti.models}</td>
+                      <td>
+                        <span className={"uv-pill " + (isBest ? "best" : v)}>
+                          {isBest ? t("fit_best_p") : v === "ok" ? t("fit_ok") : v === "mid" ? t("fit_mid") : t("fit_heavy")}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
           <h2 className="adv-h">{t("adv_rec_h")}</h2>
           <div className="uv-verdict">
@@ -152,7 +263,7 @@ export default function AdaptiveProbe() {
             <div className="d">{t("m_adaptive_d")}</div>
           </div>
 
-          <p className="uv-note">* {t("fit_note")}</p>
+          <p className="uv-note">* {t("fit_note")}{d.vramEst ? " · " + t("ap_vram_note") : ""}</p>
         </>
       )}
     </div>

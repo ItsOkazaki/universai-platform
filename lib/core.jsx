@@ -7,7 +7,7 @@ const A=createContext({});
 export function AuthProvider({children}){const [session,setSession]=useState(undefined);const [profile,setProfile]=useState(null);
 useEffect(()=>{supabase.auth.getSession().then(({data})=>setSession(data.session));const {data}=supabase.auth.onAuthStateChange((e,s)=>setSession(s));return()=>data.subscription.unsubscribe()},[]);
 const uid=session?.user?.id;
-const load=useCallback(async()=>{if(!uid){setProfile(null);return}const {data}=await supabase.from('profiles').select('*').eq('id',uid).single();setProfile(data)},[uid]);
+const load=useCallback(async()=>{if(!uid){setProfile(null);return}const {data}=await supabase.from('profiles').select('id,full_name,email,role,is_active,avatar_url,phone,locale,created_at,student_id,verified').eq('id',uid).single();setProfile(data)},[uid]);
 useEffect(()=>{load()},[load]);
 return <A.Provider value={{session,profile,loading:session===undefined,refresh:load}}>{children}</A.Provider>}
 export const useAuth=()=>useContext(A);
@@ -24,6 +24,9 @@ const EXT_OK=/\.(pdf|docx|pptx|txt|md|csv|json|png|jpe?g|webp|rtf)$/i;
 export const fileError=f=>!(OK.includes(f.type)||(!f.type&&EXT_OK.test(f.name||'')))?'file_bad_type':f.size>52428800?'file_too_big':null;
 export async function uploadFile(bucket,folder,f){const path=folder+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-zA-Z0-9._-]+/g,'_');const {error}=await supabase.storage.from(bucket).upload(path,f,{contentType:f.type});if(error)throw error;return path}
 export async function downloadFile(bucket,path){const {data,error}=await supabase.storage.from(bucket).createSignedUrl(path,120,{download:true});if(error)throw error;window.location.assign(data.signedUrl)}
+export async function signedUrl(bucket,path,expiry=3600){const {data,error}=await supabase.storage.from(bucket).createSignedUrl(path,expiry);if(error)throw error;return data.signedUrl}
+export function mimeFromPath(p){const e=String(p||'').split('.').pop().toLowerCase();return{pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mp3:'audio/mpeg',wav:'audio/wav',txt:'text/plain',md:'text/markdown',csv:'text/csv'}[e]||'application/octet-stream'}
+export function baseName(p){const b=String(p||'').split('/').pop()||'';return decodeURIComponent(b.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i,''))}
 const SP='id,name,name_en,name_fr';
 export async function mySpecs(p){
 if(p.role==='owner')return q(supabase.from('specializations').select(SP).order('name'));

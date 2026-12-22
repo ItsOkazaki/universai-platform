@@ -75,13 +75,13 @@ export default function RegistryPage() {
   };
 
   const verifyProfile = async (p) => {
-    try { await q(supabase.from('profiles').update({verified: true}).eq('id', p.id)); toast(T.updated); unv.reload(); }
+    try { await q(supabase.rpc('admin_set_profile', {p_uid: p.id, p_verified: true})); toast(T.updated); unv.reload(); }
     catch (x) { toast(x.message); }
   };
 
   const setRole = async (p, role) => {
     if (profile?.role !== 'owner') return toast(T.needOwner);
-    try { await q(supabase.from('profiles').update({role}).eq('id', p.id)); toast(T.updated); unv.reload(); }
+    try { await q(supabase.rpc('admin_set_profile', {p_uid: p.id, p_role: role})); toast(T.updated); unv.reload(); }
     catch (x) { toast(x.message); }
   };
 

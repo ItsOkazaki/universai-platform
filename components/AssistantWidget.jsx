@@ -10,6 +10,8 @@ import { useI18n } from "../lib/i18n";
 import { supabase } from "../lib/supabase";
 import UniVersLogo from "./UniVersLogo";
 
+const FABKEY = "uv_fab_state"; // {left, top, hidden} — user's draggable/hide state
+
 export default function AssistantWidget() {
   const { t } = useI18n();
   const [mounted, setMounted] = useState(false);
@@ -19,6 +21,45 @@ export default function AssistantWidget() {
   const [q, setQ] = useState("");
   const [msgs, setMsgs] = useState([]);
   const scRef = useRef(null);
+
+  // --- draggable + hideable floating button ---
+  const [pos, setPos] = useState(null);      // {left, top} in px, null = CSS default corner
+  const [hidden, setHidden] = useState(false);
+  const dragRef = useRef(null);
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(FABKEY) || "null");
+      if (s && typeof s === "object") { if (s.left != null) setPos({ left: s.left, top: s.top }); setHidden(!!s.hidden); }
+    } catch {}
+  }, []);
+  const saveFab = (p, h) => {
+    try { localStorage.setItem(FABKEY, JSON.stringify({ left: p ? p.left : null, top: p ? p.top : null, hidden: h })); } catch {}
+  };
+  const fabDown = (e) => {
+    if (e.button != null && e.button !== 0) return;
+    if (e.target.closest(".uv-fab-x")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    dragRef.current = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height, moved: false };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const fabMove = (e) => {
+    const d = dragRef.current; if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return;
+    d.moved = true;
+    const left = Math.min(Math.max(8, d.l + dx), window.innerWidth - d.w - 8);
+    const top = Math.min(Math.max(8, d.t + dy), window.innerHeight - d.h - 8);
+    setPos({ left, top });
+  };
+  const fabUp = () => {
+    const d = dragRef.current; dragRef.current = null;
+    if (!d) return;
+    if (d.moved) { setPos((p) => { saveFab(p, hidden); return p; }); }
+    else setOpen((o) => !o);
+  };
+  const fabKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen((o) => !o); } };
+  const hideFab = (e) => { e.stopPropagation(); setOpen(false); setHidden(true); saveFab(pos, true); };
+  const restoreFab = () => { setHidden(false); saveFab(pos, false); };
 
   const scroll = () => requestAnimationFrame(() => {
     const el = scRef.current; if (el) el.scrollTop = el.scrollHeight;
@@ -67,10 +108,36 @@ export default function AssistantWidget() {
   // (help, feedback) regardless of ancestor stacking contexts.
   return createPortal(
     <>
-      <button className="uv-fab" onClick={() => setOpen(!open)} aria-label={t("nav_ai")}>
-        <span className="uv-fab-ic" aria-hidden="true"><Icon n="sparkles" s={13} /></span>
-        <span className="uv-fab-tx">{t("nav_ai")}</span>
-      </button>
+      {hidden ? (
+        <button
+          className="uv-fab uv-fab-dot"
+          style={pos ? { left: pos.left, top: pos.top, right: "auto", bottom: "auto" } : undefined}
+          onClick={restoreFab}
+          aria-label={t("nav_ai")}
+          title={t("fab_restore")}
+        >
+          <Icon n="sparkles" s={14} />
+        </button>
+      ) : (
+        <span
+          className="uv-fab-wrap" data-open={open ? "1" : "0"}
+          style={pos ? { left: pos.left, top: pos.top, right: "auto", bottom: "auto" } : undefined}
+          onPointerDown={fabDown}
+          onPointerMove={fabMove}
+          onPointerUp={fabUp}
+        >
+          <button
+            className="uv-fab"
+            onKeyDown={fabKey}
+            aria-label={t("nav_ai")}
+            title={t("fab_hint")}
+          >
+            <span className="uv-fab-ic" aria-hidden="true"><Icon n="sparkles" s={13} /></span>
+            <span className="uv-fab-tx">{t("nav_ai")}</span>
+          </button>
+          <button className="uv-fab-x" onClick={hideFab} aria-label={t("fab_hide")} title={t("fab_hide")}>✕</button>
+        </span>
+      )}
 
       {open && (
         <section className="uv-panel" aria-label={t("nav_ai")}>
