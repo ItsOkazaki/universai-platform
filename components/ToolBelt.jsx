@@ -5,7 +5,7 @@
 // feature works natively; nothing links outside the project.
 
 import { useEffect, useRef, useState } from "react";
-import { useI18n } from "../lib/i18n";
+import { useI18n, hasKey } from "../lib/i18n";
 import { supabase } from "../lib/supabase";
 import UniVersLogo from "./UniVersLogo";
 import GenStudio from "./GenStudio";
@@ -22,12 +22,12 @@ export const TOOLS = [
       { k: "text", type: "textarea", label: "Paste what you wrote", ph: "A CV paragraph, a pitch, an abstract, a product listing." },
       { k: "who", type: "select", label: "Who is reading it", opts: [["recruiter", "A recruiter, 20 seconds"], ["editor", "A magazine editor"], ["investor", "An investor, first screen"], ["professor", "A reviewer, first pass"], ["customer", "A customer, checking a listing"]] },
     ],
-    run: (v) => ({ title: "Standing", text: judgeText(v), copy: true }),
+    run: (v) => ({ titleKey: "out_standing", text: judgeText(v), copy: true }),
   },
   {
     id: "plain", name: "Plain Talk", sub: "Strip the hype from any text", ico: '<path d="M4 6h16M4 12h10M4 18h7"/>',
     fields: [{ k: "text", type: "textarea", label: "Paste an article, post, press release or pitch", ph: "Paste the whole thing. Longer is more useful." }],
-    run: (v) => ({ title: "Decode", text: buildPlainTalk(v), copy: true }),
+    run: (v) => ({ titleKey: "out_decode", text: buildPlainTalk(v), copy: true }),
   },
   {
     id: "script", name: "Video Script", sub: "Short-form video script", ico: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',
@@ -37,7 +37,7 @@ export const TOOLS = [
       { k: "dur", type: "select", label: "Length", opts: [["15", "15 seconds"], ["30", "30 seconds"], ["60", "60 seconds"]] },
       { k: "tone", type: "select", label: "Tone", opts: [["plain", "Plain"], ["warm", "Warm"], ["blunt", "Blunt"]] },
     ],
-    run: (v) => ({ title: "Script", text: buildScript(v), copy: true }),
+    run: (v) => ({ titleKey: "out_script", text: buildScript(v), copy: true }),
   },
   {
     id: "json", name: "JSON formatter", sub: "Pretty-print or minify JSON", ico: '<path d="M9 4H7v16h2M15 4h2v16h2"/>',
@@ -48,7 +48,7 @@ export const TOOLS = [
         const sort = (x) => Array.isArray(x) ? x.map(sort) : (x && typeof x === "object" ? Object.keys(x).sort().reduce((a, k) => (a[k] = sort(x[k]), a), {}) : x);
         o = sort(o);
       }
-      return { title: "Result", text: JSON.stringify(o, null, v.mode === "min" ? 0 : 2), copy: true, code: true };
+      return { titleKey: "out_result", text: JSON.stringify(o, null, v.mode === "min" ? 0 : 2), copy: true, code: true };
     },
   },
   {
@@ -57,7 +57,7 @@ export const TOOLS = [
     run: (v) => {
       const re = new RegExp(v.pattern, v.flags || "g");
       const all = v.text.match(re) || [];
-      return { title: all.length + " match(es)", text: all.length ? all.map((x, i) => (i + 1) + ". " + x).join("\n") : "No matches.", code: true };
+      return { titleKey: "out_matches", titleN: all.length, text: all.length ? all.map((x, i) => (i + 1) + ". " + x).join("\n") : "No matches.", copy: true, code: true };
     },
   },
   {
@@ -187,7 +187,7 @@ export const TOOLS = [
       if (cell || row.length) { row.push(cell); rows.push(row); }
       const head = rows.shift() || [];
       const out = rows.filter(r => r.some(c => c !== "")).map(r => head.reduce((a, h, i) => (a[h] = r[i] === undefined ? "" : r[i], a), {}));
-      return { title: out.length + " record(s)", text: JSON.stringify(out, null, 2), copy: true, code: true };
+      return { titleKey: "out_records", titleN: out.length, text: JSON.stringify(out, null, 2), copy: true, code: true };
     },
   },
   {
@@ -197,10 +197,10 @@ export const TOOLS = [
       const t = v.text;
       if (v.op === "count") {
         const words = t.trim() ? t.trim().split(/\s+/).length : 0;
-        return { title: "Counts", text: "Words: " + words + "\nCharacters: " + t.length + "\nLines: " + (t ? t.split("\n").length : 0), copy: true };
+        return { titleKey: "out_counts", text: "Words: " + words + "\nCharacters: " + t.length + "\nLines: " + (t ? t.split("\n").length : 0), copy: true };
       }
       const map = { upper: t.toUpperCase(), lower: t.toLowerCase(), title: t.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase()), slug: t.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), rev: [...t].reverse().join("") };
-      return { title: "Result", text: map[v.op], copy: true, code: true };
+      return { titleKey: "out_result", text: map[v.op], copy: true, code: true };
     },
   },
   {
@@ -208,7 +208,7 @@ export const TOOLS = [
     fields: [{ k: "bench", type: "select", label: "Speed benchmark (uses your GPU for ~3 seconds)", opts: [["no", "Skip - fastest"], ["yes", "Run the GPU speed test"]] }],
     run: async (v) => {
       const f = await computeFit(v.bench === "yes");
-      return { title: "Device check", html: fitHtml(f), text: fitText(f), copy: true };
+      return { titleKey: "tn_fit", fit: f, text: fitText(f), copy: true };
     },
   },
   {
@@ -221,7 +221,7 @@ export const TOOLS = [
       { k: "focus", type: "select", label: "Focus", opts: [["all", "Full OWASP sweep"], ["api", "API, auth & sessions"], ["db", "SQL & data access"]] },
     ],
     ai: true,
-    run: async (v) => {
+    run: async (v, ctx) => {
       if (!v.text || v.text.trim().length < 30) throw new Error("Paste at least a couple of lines to review.");
       const out = await aiAsk(`You are a senior application security reviewer (OWASP-oriented). Audit ONLY the material below. Return a compact Markdown report with exactly these sections:
 ## Findings
@@ -233,9 +233,10 @@ Numbered concrete remediations, code snippets where useful.
 ## Score
 X/100 with one sentence of rationale.
 Focus area: ${v.focus || "all"}.
+Write the whole report in ${({ ar: "Arabic", en: "English", fr: "French" })[(ctx && ctx.lang) || "en"]}.
 Material:
 ${v.text.trim()}`);
-      return { title: "Security review", text: out, copy: true };
+      return { titleKey: "out_security", text: out, copy: true };
     },
   },
   {
@@ -248,7 +249,7 @@ ${v.text.trim()}`);
       { k: "kind", type: "select", label: "Review for", opts: [["thesis", "Thesis / mémoire (encadreur)"], ["paper", "Conference paper"]] },
     ],
     ai: true,
-    run: async (v) => {
+    run: async (v, ctx) => {
       if (!v.text || v.text.trim().length < 80) throw new Error("Paste at least a paragraph of your draft to review.");
       const kind = v.kind === "paper" ? "a conference paper (acceptance probability mindset)" : "a university thesis reviewed by an encadreur";
       const out = await aiAsk(`You are a calibrated peer reviewer: assess SEPARATELY (1) scientific value — what becomes possible or understandable if the claims hold, and (2) credibility — whether the evidence, proofs or experiments support the claims, plus (3) novelty. Review the draft below as ${kind}. Return Markdown with exactly these sections:
@@ -263,9 +264,10 @@ Ranked, each quoting the draft (short quote) as evidence.
 ## Revision plan
 Numbered steps ordered by impact.
 Rules: quote the draft when criticizing; be specific; no generic advice; if a passage is unclear, say exactly what is missing.
+Write the whole review in ${({ ar: "Arabic", en: "English", fr: "French" })[(ctx && ctx.lang) || "en"]}.
 Draft:
 ${v.text.trim()}`);
-      return { title: "Thesis review", text: out, copy: true };
+      return { titleKey: "out_thesis", text: out, copy: true };
     },
   },
 ];
@@ -306,20 +308,34 @@ async function aiAsk(prompt, onDelta) {
   throw lastErr || new Error("AI engine failed");
 }
 
-function Field({ f, val, set }) {
-  if (f.type === "textarea") return <textarea value={val || ""} placeholder={f.ph} onChange={(e) => set(e.target.value)} rows={5} />;
+function Field({ f, val, set, tid, tx }) {
+  const ph = tx ? tx("tp_" + tid + "_" + f.k, f.ph) : f.ph;
+  if (f.type === "textarea") return <textarea value={val || ""} placeholder={ph} onChange={(e) => set(e.target.value)} rows={5} />;
   if (f.type === "select") return (
     <select value={val ?? (f.opts[0] || [])[0] ?? ""} onChange={(e) => set(e.target.value)}>
-      {f.opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      {f.opts.map(([v, l]) => <option key={v} value={v}>{tx ? tx("to_" + tid + "_" + f.k + "_" + String(v).replace(/[^a-zA-Z0-9]+/g, "_"), l) : l}</option>)}
     </select>
   );
   if (f.type === "file") return <input type="file" accept={f.accept} onChange={(e) => set(e.target.files[0] || null)} />;
   if (f.type === "files") return <input type="file" accept={f.accept} multiple onChange={(e) => set([...e.target.files])} />;
-  return <input value={val || ""} placeholder={f.ph} onChange={(e) => set(e.target.value)} />;
+  return <input value={val || ""} placeholder={ph} onChange={(e) => set(e.target.value)} />;
 }
 
 export default function ToolBelt() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const tx = (k, fb) => (hasKey(k) ? t(k) : fb);
+  // localized labels for the device-check report
+  const fxL = {
+    platform: tx("fx_platform", "Platform"), cpu: tx("fx_cpu", "CPU cores"), mem: tx("fx_mem", "Memory"),
+    webgpu: tx("fx_webgpu", "WebGPU"), gpu: tx("fx_gpu", "Graphics"), model: tx("fx_model", "Model"),
+    need: tx("fx_need", "Needs"), speed: tx("fx_speed", "Est. speed"), fits: tx("fx_fits", "Fits"),
+    tight: tx("fx_tight", "Tight"), heavy: tx("fx_heavy", "Too heavy"), ready: tx("fx_ready", "Ready"),
+    adapterFailed: tx("fx_adapter_failed", "Adapter failed"), noWebgpu: tx("fx_no_webgpu", "Not available"),
+    verdict: tx("fx_verdict", "Verdict"), hint: tx("fx_hint", ""), note: tx("fx_note", ""),
+    gflops: tx("fx_gflops", "GFLOPS"), cores: tx("fx_cores", "cores"), tierword: tx("fx_tierword", "tier"),
+    tier: { basic: tx("fx_tier_basic", "basic"), mid: tx("fx_tier_mid", "mid"), high: tx("fx_tier_high", "high") },
+    measured: tx("fx_measured", ""), benchSkip: tx("fx_bench_skip", ""),
+  };
   const [tab, setTab] = useState("tools");
   const [active, setActive] = useState(null);
   const [vals, setVals] = useState({});
@@ -362,7 +378,7 @@ export default function ToolBelt() {
     if (!active) return;
     setBusy(true); setErr(""); setOut(null); setCopied(false);
     try {
-      const res = await active.run(vals);
+      const res = await active.run(vals, { lang });
       setOut(res);
     } catch (x) {
       setErr(x.message || String(x));
@@ -495,10 +511,10 @@ export default function ToolBelt() {
               <h2><Icon n="toolbox" s={19} /> {t("tb_studio_tools")}</h2>
               <div className="tb-grid">
                 {TOOLS.map((tl) => (
-                  <button key={tl.id} className="tb-card" onClick={() => { setActive(tl); setVals({}); setOut(null); setErr(""); location.hash = "tool=" + tl.id; }}>
+                  <button key={tl.id} className="tb-card" data-tool={tl.id} onClick={() => { setActive(tl); setVals({}); setOut(null); setErr(""); location.hash = "tool=" + tl.id; }}>
                     <span className="ic"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: tl.ico }} /></span>
-                    <b>{tl.name}</b>
-                    <small>{tl.sub}</small>
+                    <b>{tx("tn_" + tl.id, tl.name)}</b>
+                    <small>{tx("ts_" + tl.id, tl.sub)}</small>
                   </button>
                 ))}
               </div>
@@ -506,12 +522,12 @@ export default function ToolBelt() {
           ) : (
             <>
               <button className="tb-btn ghost" onClick={() => { setActive(null); location.hash = "studio=tools"; }}>◂ {t("tb_studio_tools")}</button>
-              <h2>{active.name}</h2>
+              <h2>{tx("tn_" + active.id, active.name)}</h2>
               <div className="tb-form">
                 {active.fields.map((f) => (
                   <label key={f.k} className="tb-fld">
-                    <span>{f.label}</span>
-                    <Field f={f} val={vals[f.k]} set={(v) => setVals((s) => ({ ...s, [f.k]: v }))} />
+                    <span>{tx("tf_" + active.id + "_" + f.k, f.label)}</span>
+                    <Field f={f} tid={active.id} tx={tx} val={vals[f.k]} set={(v) => setVals((s) => ({ ...s, [f.k]: v }))} />
                   </label>
                 ))}
               </div>
@@ -519,9 +535,9 @@ export default function ToolBelt() {
               {err && <div className="tb-err">{err}</div>}
               {out && (
                 <div className="tb-out">
-                  <div className="tb-out-t">{out.title}{out.note ? <small> · {out.note}</small> : null}</div>
-                  {out.html && <div className="tb-fit" dangerouslySetInnerHTML={{ __html: out.html }} />}
-                  {out.text && !out.html && (out.code
+                  <div className="tb-out-t">{out.titleKey ? t(out.titleKey).replace("{n}", out.titleN != null ? out.titleN : "") : out.title}{out.note ? <small> · {out.note}</small> : null}</div>
+                  {out.fit && <div className="tb-fit" dangerouslySetInnerHTML={{ __html: fitHtml(out.fit, fxL) }} />}
+                  {out.text && !out.fit && !out.html && (out.code
                     ? <pre dir="ltr" style={{ textAlign: "left" }}>{out.text}</pre>
                     : <div className="tb-rich" dir="auto" dangerouslySetInnerHTML={{ __html: out.text.trim().startsWith("#") || out.text.includes("\n## ") ? mdHtml(out.text) : reportHtml(out.text) }} />)}
                   {out.canvas && <img className="tb-qr" src={out.canvas.toDataURL("image/png")} alt="QR" />}

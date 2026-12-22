@@ -7,7 +7,7 @@ const openTab = (url) => { try { const w = window.open(url, "_blank"); if (!w) l
 // the assistant like a lightbulb.
 
 import { useEffect, useRef, useState } from "react";
-import { useI18n } from "../lib/i18n";
+import { useI18n, hasKey } from "../lib/i18n";
 import { supabase } from "../lib/supabase";
 import UniVersLogo from "./UniVersLogo";
 import ArtFlow from "./ArtFlow";
@@ -45,7 +45,8 @@ function Rich({ text }) {
 }
 
 export default function AIWorkspace() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const tx = (k, fb) => (hasKey(k) ? t(k) : fb);
   const [on, setOn] = useState(false);
   const [ready, setReady] = useState(false);
   const [igniting, setIgniting] = useState(false);
@@ -233,16 +234,16 @@ export default function AIWorkspace() {
                   </div>
                   <div className="a2-grid">
                     {TOOLS.map((tl) => (
-                      <div key={tl.id} className="a2-tool">
+                      <div key={tl.id} className="a2-tool" data-tool={tl.id}>
                         <button className="a2-tool-main" onClick={() => openTab("/tools#tool=" + tl.id)}>
                           <span className="ic"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: tl.ico }} /></span>
                           <span className="tx">
-                            <b>{tl.name}</b>
-                            <small>{tl.sub}</small>
+                            <b>{tx("tn_" + tl.id, tl.name)}</b>
+                            <small>{tx("ts_" + tl.id, tl.sub)}</small>
                           </span>
                         </button>
                         <button className="a2-tool-ask" title={t("a2_tool_ask")} onClick={() => {
-                          const p = t("a2_tool_ask") + " \u201C" + tl.name + "\u201D";
+                          const p = t("a2_tool_ask") + " \u201C" + tx("tn_" + tl.id, tl.name) + "\u201D";
                           setQ(p);
                           setTimeout(() => taRef.current && taRef.current.focus(), 40);
                         }}>{t("ask_short")}</button>

@@ -23,11 +23,18 @@ const TIERS = [
 function prettyGpu(s) {
   if (!s) return s;
   let g = String(s);
-  // ANGLE (vendor, device …, api) → take the device segment
   const angle = g.match(/^ANGLE\s*\((.*)\)$/i);
   if (angle) {
-    const parts = angle[1].split(",");
-    g = parts.find((p) => /Graphics|GPU|Radeon|GeForce|Adreno|Mali|Arc|SwiftShader|llvmpipe|Apple|NVIDIA|Intel|AMD|Qualcomm|PowerVR|Xe/i.test(p) && !/^\s*(Direct3D|OpenGL|Vulkan|Metal|D3D)/i.test(p)) || parts[1] || parts[0] || g;
+    const parts = angle[1].split(",").map((x) => x.trim()).filter(Boolean);
+    const api = /^(Direct3D|OpenGL|Vulkan|Metal|D3D|WebGL|OpenCL)/i;
+    const vendor = /^(Google|Intel|AMD|NVIDIA|Apple|Qualcomm|ARM|Microsoft|Mozilla|Google Inc\.?)$/i;
+    const devRe = /Graphics|GPU|Radeon|GeForce|Adreno|Mali|Arc|SwiftShader|llvmpipe|UHD|Iris|Xe|Apple M|Subzero|Device|Renderer/i;
+    let pick = parts.find((p) => devRe.test(p) && !/^\s*(Direct3D|OpenGL)/i.test(p));
+    if (!pick) pick = parts.find((p) => !api.test(p) && !vendor.test(p));
+    if (!pick) pick = parts.filter((p) => !vendor.test(p)).sort((a, b) => b.length - a.length)[0] || parts[0];
+    const m = pick.match(/^[A-Za-z]+\s+[\d.]+\s+\((.*)\)$/);
+    if (m && devRe.test(m[1])) pick = m[1];
+    g = pick;
   }
   g = g
     .replace(/\(0x[0-9A-Fa-f]+\)/g, "")
@@ -37,8 +44,8 @@ function prettyGpu(s) {
     .replace(/\((?:TM|R)\)/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  // "Intel(R) HD Graphics 4400" → "Intel HD Graphics 4400"
   g = g.replace(/\b(R|TM)\b(?=\s)/g, "").replace(/\s+/g, " ").trim();
+  if (g.endsWith(")") && (g.match(/\(/g) || []).length < (g.match(/\)/g) || []).length) g = g.replace(/\)$/, "");
   return g || s;
 }
 
@@ -180,8 +187,11 @@ export default function AdaptiveProbe() {
             <Section ic="gpu" title={t("ap_graphics")} tone="gpu">
               <div className="ap-gpu">
                 <b>{d.gpu}</b>
-                <span className={"ap-vram" + (d.vramEst ? " est" : "")}>
-                  {t("ap_vram")}: {d.vram}{d.vramEst ? "*" : ""}
+                <span className={"ap-vram" + (d.vramEst && d.vram !== "Shared" && d.vram !== "?" && d.vram !== "0 GB" ? " est" : "")}>
+                  {t("ap_vram")}:{" "}
+                  {d.vram === "Shared" || d.vram === "0 GB"
+                    ? "≈" + Math.round(d.ramUsed / 2 * 10) / 10 + " GiB · " + t("ap_vram_shared")
+                    : d.vram + (d.vramEst && d.vram !== "?" && !/^0 GB$/.test(d.vram) ? "*" : "")}
                 </span>
               </div>
               <Row k={t("d_webgpu")} v={d.webgpu} warn={d.software} />

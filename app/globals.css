@@ -586,7 +586,7 @@ html[data-theme=dark] .tb-out pre{background:rgba(255,255,255,.04)}
 .a2-caps a:hover { border-color:rgba(212,242,90,.5); color:#e6f2b0; transform:translateY(-1px); }
 .a2-tool { display:flex; align-items:stretch; gap:0; padding:0; }
 .a2-tool-main { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:11px 12px; background:none; border:none; cursor:pointer; text-align:start; color:inherit; font:inherit; }
-.a2-tool-ask { flex:0 0 auto; margin:8px 8px 8px 0; padding:0 12px; align-self:center; border-radius:999px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); color:#c9c5e4; cursor:pointer; font-size:.7rem; font-weight:800; letter-spacing:.04em; transition:all .2s; white-space:nowrap; }
+.a2-tool-ask { flex:0 0 auto; margin:8px; padding:0 12px; align-self:center; border-radius:999px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); color:#c9c5e4; cursor:pointer; font-size:.7rem; font-weight:800; letter-spacing:.04em; transition:all .2s; white-space:nowrap; }
 .a2-tool-ask:hover { background:rgba(212,242,90,.14); border-color:rgba(212,242,90,.5); color:#e9ff9a; transform:none; }
 
 /* ---- UniVersAI dynamic logo: one wordmark, two illumination states ---- */
@@ -836,9 +836,9 @@ html[dir='rtl'] .nd-item:hover{transform:translateX(2px)}
 .bell.on{background:rgba(217,246,107,.16);border-color:rgba(217,246,107,.5)}
 /* task19: bus timetable — clean trip rows (out -> back) */
 .bus-sched{margin-top:10px;border-top:1px dashed rgba(128,128,128,.25);padding-top:10px}
-.bs-periods{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bs-periods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
 @media (max-width:560px){.bs-periods{grid-template-columns:1fr}}
-.bs-period{background:rgba(128,128,128,.06);border:1px solid rgba(128,128,128,.14);border-radius:14px;padding:10px 12px}
+.bs-period{background:rgba(128,128,128,.06);border:1px solid rgba(128,128,128,.14);border-radius:14px;padding:9px 10px;min-width:0}
 .bs-head{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;letter-spacing:.04em;margin-bottom:8px}
 .bs-head.am{color:#8a5a00}
 .bs-head.eve{color:#5b4bc4}
@@ -846,10 +846,10 @@ html[data-theme=dark] .bs-head.am{color:#f0c75e}
 html[data-theme=dark] .bs-head.eve{color:#a99bfb}
 .bs-sun,.bs-moon{font-size:14px;line-height:1}
 .bs-legs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.bs-legs li{display:flex;align-items:center;gap:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;font-weight:700;letter-spacing:.03em;background:rgba(255,255,255,.55);border:1px solid rgba(128,128,128,.14);border-radius:9px;padding:6px 10px}
+.bs-legs li{display:flex;align-items:center;justify-content:space-between;gap:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;letter-spacing:.02em;background:rgba(255,255,255,.55);border:1px solid rgba(128,128,128,.14);border-radius:9px;padding:6px 8px;min-width:0}
 html[data-theme=dark] .bs-legs li{background:rgba(255,255,255,.05)}
 .bs-legs li i{font-style:normal;opacity:.5;font-weight:400}
-.bs-legs li span:last-child{margin-inline-start:auto;opacity:.85}
+.bs-legs li span:last-child{opacity:.85}
 .bs-back{margin-top:9px;font-size:12.5px;color:var(--mut);display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .bs-back b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--ink);letter-spacing:.03em}
 .bs-outs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
