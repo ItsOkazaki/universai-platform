@@ -219,7 +219,7 @@ export default function Messages(){
                 : (otherRole(sel)?t('role_'+otherRole(sel)):'')}</small>
             </div>
           </div>
-          <div className='bubbles'>
+          <div className='bubbles' tabIndex={0} role='log'>
             {msgs.map((m,i)=>{
               const att=parseAtt(m.attachment);
               const prev=msgs[i-1];

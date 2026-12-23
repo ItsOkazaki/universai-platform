@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@huggingface/diffusers": "0.0.1-preview.2",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@supabase/supabase-js": "^2.50.0",
     "next": "^15.5.0",
     "react": "^19.1.0",

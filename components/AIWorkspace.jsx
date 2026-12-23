@@ -55,6 +55,11 @@ export default function AIWorkspace() {
   const [msgs, setMsgs] = useState([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("cloud");          // cloud | local
+  const [locModel, setLocModel] = useState(null);      // {id,label,size} chosen on /adaptive
+  const [locState, setLocState] = useState("off");     // off | loading | ready | nogpu | error
+  const [locProg, setLocProg] = useState(0);
+  const engRef = useRef(null);
   const scRef = useRef(null);
   const taRef = useRef(null);
 
@@ -70,6 +75,57 @@ export default function AIWorkspace() {
   useEffect(() => {
     try { localStorage.setItem(HKEY, JSON.stringify(convos.slice(0, 30))); } catch {}
   }, [convos]);
+
+  // WebGPU alone isn't enough — a software renderer (SwiftShader/llvmpipe)
+  // would crawl through a model download, so refuse it up front.
+  function gpuOk() {
+    if (typeof navigator === "undefined" || !navigator.gpu) return false;
+    try {
+      const c = document.createElement("canvas");
+      const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      const ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+      const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+      if (/SwiftShader|llvmpipe|Software/i.test(r)) return false;
+    } catch {}
+    return true;
+  }
+
+  // Load the local (in-browser) model picked on /adaptive — auto-start once.
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      const raw = localStorage.getItem("uv_local_model");
+      if (!raw) return;
+      const m = JSON.parse(raw);
+      if (m && m.id) {
+        setLocModel(m);
+        if (gpuOk()) loadLocal(m);
+        else { setMode("local"); setLocState("nogpu"); }
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  // WebLLM: download the quantised model into the browser and run it on WebGPU.
+  async function loadLocal(m) {
+    const model = m || locModel || { id: "SmolLM2-1.7B-Instruct-q4f16_1-MLC", label: "SmolLM2 1.7B", size: "≈1.1 GB" };
+    setLocModel(model);
+    setMode("local");
+    if (!gpuOk()) { setLocState("nogpu"); return; }
+    if (engRef.current) { setLocState("ready"); return; }
+    setLocState("loading");
+    setLocProg(0);
+    try {
+      const w = await import("@mlc-ai/web-llm");
+      engRef.current = await w.CreateMLCEngine(model.id, {
+        initProgressCallback: (r) => setLocProg(Math.min(100, Math.round((r.progress || 0) * 100))),
+      });
+      setLocState("ready");
+    } catch (e) {
+      console.warn("local model failed to start", e);
+      setLocState("error");
+    }
+  }
 
   function ignite() {
     setIgniting(true);
@@ -126,6 +182,35 @@ export default function AIWorkspace() {
     setBusy(true);
     scroll();
     let acc = "";
+
+    // ---------- LOCAL MODE: reply straight from the in-browser model ----------
+    if (mode === "local") {
+      if (!engRef.current) await loadLocal();
+      if (engRef.current) {
+        try {
+          const it = await engRef.current.chat.completions.create({
+            messages: next,
+            stream: true,
+            temperature: 0.7,
+            max_tokens: 1024,
+          });
+          for await (const ch of it) {
+            const dd = ch && ch.choices && ch.choices[0] && ch.choices[0].delta ? ch.choices[0].delta.content : "";
+            if (dd) { acc += dd; setMsgs([...next, { role: "assistant", content: acc }]); scroll(); }
+          }
+        } catch { acc = ""; }
+        if (!acc) acc = t("assist_err");
+        const final = [...next, { role: "assistant", content: acc }];
+        setMsgs(final);
+        setBusy(false);
+        saveConvos(convos, id, final);
+        return;
+      }
+      setMsgs([...next, { role: "assistant", content: t("a2_loc_err") }]);
+      setBusy(false);
+      return;
+    }
+
     for (let attempt = 0; attempt < 3 && !acc; attempt++) {
       if (attempt) await new Promise((r) => setTimeout(r, 1400 * attempt));
       let failed = false;
@@ -202,11 +287,36 @@ export default function AIWorkspace() {
           <span className="ai-dot a2-dot" aria-hidden="true" />
           <h2>{t("m_assistant")}</h2>
           <div className="a2-pow">
+            <button
+              className={"a2-loc" + (mode === "local" ? " on" : "")}
+              onClick={() => { if (mode === "local") setMode("cloud"); else loadLocal(); }}
+              aria-label={mode === "local" ? t("a2_cloud") : t("a2_local")}
+              title={mode === "local" ? t("a2_cloud") : t("fit_run_t")}
+            >
+              <Icon n={mode === "local" ? "cpu" : "globe"} s={13} />
+              {mode === "local" ? t("a2_local") : t("a2_cloud")}
+            </button>
             <button className="a2-switch" onClick={togglePower} aria-label={t("ai_power_btn")} title={on ? t("ai_power_off") : t("ai_power_btn")}>
               <i>{on ? <Icon n="bolt" s={15} /> : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M12 3v8" /><path d="M6.8 6.8a7.5 7.5 0 1 0 10.4 0" /></svg>}</i>
             </button>
           </div>
         </header>
+
+        {mode === "local" && locState !== "off" && (
+          <div className="a2-strip" role="status">
+            {locState === "loading" && (
+              <div className="a2-dl">
+                <i style={{ width: locProg + "%" }} />
+                <span>{t("a2_dl")} {locProg}%</span>
+              </div>
+            )}
+            {locState === "ready" && (
+              <span className="a2-badge">✓ {t("a2_ready").replace("{m}", (locModel && locModel.label) || "")}</span>
+            )}
+            {locState === "nogpu" && <span className="a2-badge warn">⚠ {t("a2_nogpu")}</span>}
+            {locState === "error" && <span className="a2-badge warn">⚠ {t("a2_loc_err")}</span>}
+          </div>
+        )}
 
         <div className="a2-scroll" ref={scRef}>
           {showHero ? (

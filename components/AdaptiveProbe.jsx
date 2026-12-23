@@ -9,14 +9,23 @@ import { useState } from "react";
 import { useI18n } from "../lib/i18n";
 import Icon from "./Icon";
 
+// run   = WebLLM (in-browser) prebuilt model for tiers a browser can actually load
+// ollama/gguf = install recipe targets for running the tier on the user's own machine
 const TIERS = [
-  { name: "Tiny · ~0.5B",  need: 1,  models: "Qwen3-0.6B · Llama 3.2 1B · SmolLM2",     useKey: "use0" },
-  { name: "Small · ~1.5B", need: 2,  models: "Qwen3-1.7B · Gemma 3 1B · Phi-4-mini",     useKey: "use1" },
-  { name: "Medium · ~3B",  need: 4,  models: "Llama 3.2 3B · Qwen3-4B · Gemma 3 4B",     useKey: "use2" },
-  { name: "Large · ~8B",   need: 8,  models: "Qwen3-8B · Llama 3.1 8B · Mistral 7B",     useKey: "use3" },
-  { name: "XL · ~14B",     need: 12, models: "Qwen3-14B · Phi-4 14B · Gemma 3 12B",      useKey: "use4" },
-  { name: "XXL · ~32B",    need: 24, models: "Qwen3-32B · Gemma 3 27B",                  useKey: "use5" },
-  { name: "Ultra · ~70B",  need: 48, models: "Llama 3.1 70B · Qwen2.5-72B",              useKey: "use6" },
+  { name: "Tiny · ~0.5B",  need: 1,  models: "Qwen3-0.6B · Llama 3.2 1B · SmolLM2",     useKey: "use0",
+    run: { id: "SmolLM2-360M-Instruct-q4f16_1-MLC", label: "SmolLM2 360M", size: "≈0.3 GB" }, ollama: "qwen3:0.6b",  gguf: "SmolLM2-360M-Instruct" },
+  { name: "Small · ~1.5B", need: 2,  models: "Qwen3-1.7B · Gemma 3 1B · Phi-4-mini",     useKey: "use1",
+    run: { id: "SmolLM2-1.7B-Instruct-q4f16_1-MLC", label: "SmolLM2 1.7B", size: "≈1.1 GB" }, ollama: "qwen3:1.7b",  gguf: "SmolLM2-1.7B-Instruct" },
+  { name: "Medium · ~3B",  need: 4,  models: "Llama 3.2 3B · Qwen3-4B · Gemma 3 4B",     useKey: "use2",
+    run: { id: "Llama-3.2-3B-Instruct-q4f16_1-MLC", label: "Llama 3.2 3B", size: "≈2 GB" },  ollama: "qwen3:4b",    gguf: "Qwen3-4B" },
+  { name: "Large · ~8B",   need: 8,  models: "Qwen3-8B · Llama 3.1 8B · Mistral 7B",     useKey: "use3",
+    run: { id: "Llama-3.1-8B-Instruct-q4f16_1-MLC", label: "Llama 3.1 8B", size: "≈4.7 GB" }, ollama: "qwen3:8b",   gguf: "Qwen3-8B" },
+  { name: "XL · ~14B",     need: 12, models: "Qwen3-14B · Phi-4 14B · Gemma 3 12B",      useKey: "use4",
+    ollama: "qwen3:14b",  gguf: "Qwen3-14B" },
+  { name: "XXL · ~32B",    need: 24, models: "Qwen3-32B · Gemma 3 27B",                  useKey: "use5",
+    ollama: "qwen3:32b",  gguf: "Qwen3-32B" },
+  { name: "Ultra · ~70B",  need: 48, models: "Llama 3.1 70B · Qwen2.5-72B",              useKey: "use6",
+    ollama: "llama3.1:70b", gguf: "Llama-3.1-70B-Instruct" },
 ];
 
 /* ---------- GPU name: turn raw WebGL strings into the real chip name ---------- */
@@ -83,6 +92,25 @@ function browserInfo() {
   return b;
 }
 
+/* ---------- Recipe command block with copy button ---------- */
+function Cmd({ text }) {
+  const { t } = useI18n();
+  const [done, setDone] = useState(false);
+  return (
+    <div className="ap-cmd">
+      <pre>{text}</pre>
+      <button
+        className="cp"
+        onClick={async () => {
+          try { await navigator.clipboard.writeText(text); } catch {}
+          setDone(true);
+          setTimeout(() => setDone(false), 1600);
+        }}
+      >{done ? t("rec_copied") : t("rec_copy")}</button>
+    </div>
+  );
+}
+
 function Section({ ic, title, children, tone }) {
   return (
     <section className={"ap-card" + (tone ? " " + tone : "")}>
@@ -99,6 +127,14 @@ export default function AdaptiveProbe() {
   const { t } = useI18n();
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState(null); // tier object whose recipe modal is open
+
+  function startRun(ti) {
+    try {
+      localStorage.setItem("uv_local_model", JSON.stringify({ id: ti.run.id, label: ti.run.label, size: ti.run.size }));
+    } catch {}
+    location.href = "/ai";
+  }
 
   async function measure() {
     setBusy(true);
@@ -151,6 +187,7 @@ export default function AdaptiveProbe() {
       bat,
       ramUsed,
       webgpuBoost,
+      webgpuBool: webgpu,
     });
     setBusy(false);
   }
@@ -237,12 +274,14 @@ export default function AdaptiveProbe() {
                   <th>{t("fit_use")}</th>
                   <th>{t("fit_models")}</th>
                   <th>{t("fit_verdict")}</th>
+                  <th>{t("fit_act")}</th>
                 </tr>
               </thead>
               <tbody>
                 {TIERS.map((ti) => {
                   const v = verdict(ti.need);
                   const isBest = best && ti.name === best.name;
+                  const canRun = !!(ti.run && d.webgpuBool && !d.software && (v === "ok" || v === "mid"));
                   return (
                     <tr key={ti.name} className={isBest ? "best-row" : ""}>
                       <td><b>{ti.name}</b></td>
@@ -253,6 +292,23 @@ export default function AdaptiveProbe() {
                         <span className={"uv-pill " + (isBest ? "best" : v)}>
                           {isBest ? t("fit_best_p") : v === "ok" ? t("fit_ok") : v === "mid" ? t("fit_mid") : t("fit_heavy")}
                         </span>
+                      </td>
+                      <td className="ap-act">
+                        {ti.run && (
+                          <button
+                            className="btn sm ap-run"
+                            disabled={!canRun}
+                            title={d.webgpuBool && !d.software ? t("fit_run_t") : t("a2_nogpu")}
+                            aria-label={t("fit_run")}
+                            onClick={() => startRun(ti)}
+                          ><Icon n="play" s={12} /></button>
+                        )}
+                        <button
+                          className="btn sm ghost ap-rec"
+                          title={t("fit_recipe")}
+                          aria-label={t("fit_recipe")}
+                          onClick={() => setRec(ti)}
+                        ><Icon n="keyboard" s={12} /></button>
                       </td>
                     </tr>
                   );
@@ -274,6 +330,43 @@ export default function AdaptiveProbe() {
           </div>
 
           <p className="uv-note">* {t("fit_note")}{d.vramEst ? " · " + t("ap_vram_note") : ""}</p>
+
+          {rec && (() => {
+            const q = d.ramUsed >= rec.need * 1.75 ? "Q5_K_M" : d.ramUsed >= rec.need ? "Q4_K_M" : "Q3_K_M";
+            const llama = `# ${t("rec_get").replace("{q}", q)}\nllama-server -m ${rec.gguf}-${q}.gguf -ngl 99 -c 8192 --jinja`;
+            const loyal =
+              "hf download LoyalAI/loyal-6gb --local-dir loyal-6gb\n" +
+              "# build the patched llama.cpp from the repo's runtime/ files, then:\n" +
+              "./build/bin/llama-server -m loyal-6gb/loyal-6gb.gguf --jinja -ngl 99 --ctx-size 8192 --presence-penalty 1.5";
+            return (
+              <div className="ap-modal" onClick={(e) => { if (e.target === e.currentTarget) setRec(null); }}>
+                <div className="ap-mbox" role="dialog" aria-modal="true" aria-label={t("fit_rec_h")}>
+                  <div className="ap-mhead">
+                    <h3><span className="ap-ic" aria-hidden="true"><Icon n="keyboard" s={15} /></span>{t("fit_rec_h")} — {rec.name}</h3>
+                    <button onClick={() => setRec(null)} aria-label="Close">✕</button>
+                  </div>
+                  <div className="ap-mbody">
+                    <p className="ap-mnote">{t("rec_ram").replace("{ram}", String(rec.need))} · {t("rec_note")}</p>
+
+                    <b>{t("rec_ollama")}</b>
+                    <Cmd text={`ollama run ${rec.ollama}`} />
+
+                    <b>{t("rec_llama")}</b>
+                    <Cmd text={llama} />
+                    <span className="ap-mnote">{t("rec_lm")}</span>
+
+                    {rec.need >= 12 && (
+                      <div className="ap-loyal">
+                        <b>{t("rec_loyal")}</b>
+                        <span className="ap-mnote">Apache 2.0 · Qwen3.8-27B base · first checkpoint · 262K context</span>
+                        <Cmd text={loyal} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </>
       )}
     </div>
