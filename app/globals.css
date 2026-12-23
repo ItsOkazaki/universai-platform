@@ -271,8 +271,9 @@ html[data-theme=dark] .sub-items li a{background:rgba(255,255,255,.05)}
 .uv-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;height:62px;padding:0 18px;background:#141414;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .uv-brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:#fff;font-weight:800;font-size:15px;letter-spacing:.01em}
 .uv-brand .uv-mark{width:28px;height:28px;font-size:14px}
-.uv-tabs{display:flex;flex-direction:row;gap:6px;margin-inline-start:auto;overflow-x:auto;scrollbar-width:none}
+.uv-tabs{display:flex;flex-direction:row;gap:6px;margin-inline-start:auto;min-width:0;overflow-x:auto;scrollbar-width:none}
 .uv-tabs::-webkit-scrollbar{display:none}
+.uv-tab{flex:none}
 .uv-tab{display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;text-decoration:none;color:#ddd;font-size:12.5px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.14);background:transparent;transition:all .15s ease}
 .uv-tab:hover{background:rgba(255,255,255,.08);color:#fff}
 .uv-tab.on{background:var(--lime);color:#111;border-color:var(--lime)}
@@ -295,7 +296,7 @@ html[data-theme=dark] .sub-items li a{background:rgba(255,255,255,.05)}
 .uv-mod .go{margin-top:2px;font-size:.72rem;font-weight:800;color:var(--lime)}
 .uv-mod.on .go{opacity:.85}
 
-.uv-adp{max-width:980px;margin:0 auto;padding:26px 20px 60px}
+.uv-adp{width:100%;max-width:980px;margin:0 auto;padding:26px 20px 60px;min-width:0}
 .uv-adp h1{margin:6px 0 8px;font-size:1.55rem;line-height:1.5}
 .uv-adp .lead{margin:0 0 18px;opacity:.78;line-height:2;font-size:.92rem}
 .uv-chip{display:inline-flex;align-items:center;gap:6px;font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:var(--lav);color:#1a1a1a;border-radius:999px;padding:5px 11px}
@@ -345,6 +346,7 @@ html[data-theme=dark] .sub-items li a{background:rgba(255,255,255,.05)}
 .ap-pill.ok{background:rgba(212,242,90,.18);color:#d4f25a}
 .ap-tips{margin:2px 0 0;padding-inline-start:18px;font-size:.74rem;opacity:.72;line-height:1.8}
 .ap-tblwrap{overflow-x:auto;border-radius:16px}
+.ap-tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
 .ap-tbl{min-width:640px}
 .uv-table .adv-use{font-size:.78rem;opacity:.85}
 .uv-table .adv-models{font-size:.74rem;opacity:.72;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
