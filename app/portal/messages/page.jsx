@@ -198,7 +198,7 @@ export default function Messages(){
         <input className='convs-q' value={qy} onChange={e=>setQy(e.target.value)} placeholder={t('search_ph')} aria-label={t('search_ph')}/>
         {shown.length?shown.map(c=>{
           const lm=lasts[c.id];
-          const preview=lm?(lm.body||(parseAtt(lm.attachment)?'📎 '+t('attach'):'')):'';
+          const preview=lm?(lm.body||(parseAtt(lm.attachment)?<><Icon n='clip' s={12}/> {t('attach')}</>:'')):'';
           return <button key={c.id} className={'item citem'+(sel?.id===c.id?' on':'')} onClick={()=>{setSel(c);setPend(null)}}>
             <Ava name={name(c)} s={38}/>
             <div className='cmeta'>
