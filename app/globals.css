@@ -228,7 +228,7 @@ html[data-theme=dark] .sub-items li a{background:rgba(255,255,255,.05)}
 .reply{padding:8px 12px;border-radius:14px;background:var(--lavs);margin-top:6px;font-size:13px}
 .toast{position:fixed;bottom:24px;inset-inline:0;margin:auto;width:max-content;max-width:90%;background:rgba(20,20,20,.75);color:#fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transform:translateY(18px) scale(.96);transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1);z-index:30}
 .toast.show{opacity:1;transform:none}
-.av img,.avbig{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.av img,.avbig img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .avbig{width:96px;height:96px;background:var(--lav);display:grid;place-items:center;font-size:34px;font-weight:700}
 @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleY(0)}}
